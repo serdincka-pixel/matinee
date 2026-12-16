@@ -150,6 +150,7 @@ private class GlassNode(var shape: Shape, var style: GlassStyle) :
     private var shaderImage: ImageBitmap? = null
     private var shader: android.graphics.BitmapShader? = null
     private var liquid: LiquidLens? = null
+    private var liquidUnavailable = false
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         val position = coordinates.positionInRoot()
@@ -237,8 +238,17 @@ private class GlassNode(var shape: Shape, var style: GlassStyle) :
         sliceMatrix.postTranslate(-origin.x, -origin.y)
         bitmapShader.setLocalMatrix(sliceMatrix)
         slicePaint.shader = if (glass.liquid && android.os.Build.VERSION.SDK_INT >= 33) {
-            val lens = liquid ?: LiquidLens().also { liquid = it }
-            lens.shaderFor(bitmapShader, glass, density)
+            val lens = liquid ?: if (liquidUnavailable) {
+                null
+            } else {
+                // Some vendor GPU drivers reject the AGSL shader; glass must still draw, just with the plain ring.
+                runCatching { LiquidLens() }.getOrElse { e ->
+                    liquidUnavailable = true
+                    android.util.Log.w("Glass", "Liquid glass unavailable, using plain refraction: ${e.message}")
+                    null
+                }?.also { liquid = it }
+            }
+            lens?.let { runCatching { it.shaderFor(bitmapShader, glass, density) }.getOrNull() } ?: bitmapShader
         } else {
             bitmapShader
         }

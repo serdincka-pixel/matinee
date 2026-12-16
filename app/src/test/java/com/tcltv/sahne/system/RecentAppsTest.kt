@@ -51,6 +51,24 @@ class RecentAppsTest {
     }
 
     @Test
+    fun android8And9TaskRecordFormatIsUnderstood() {
+        val dumpsys = """
+            ACTIVITY MANAGER RECENT TASKS (dumpsys activity recents)
+              * Recent #0: TaskRecord{f3a1b2c #12 A=10070:com.google.android.youtube.tv U=0 sz=1}
+                intent={act=android.intent.action.MAIN cmp=com.google.android.youtube.tv/.MainActivity}
+                realActivity=com.google.android.youtube.tv/com.android.apps.youtube.tv.activity.MainActivity
+              * Recent #1: TaskRecord{9c2d3e4 #7 A=10059:com.android.vending U=0 sz=1}
+                intent={act=android.intent.action.MAIN cmp=com.android.vending/.AssetBrowserActivity}
+                realActivity=com.android.vending/com.google.android.finsky.activities.MainActivity
+        """.trimIndent()
+
+        assertEquals(
+            listOf(RecentTask(12, "com.google.android.youtube.tv"), RecentTask(7, "com.android.vending")),
+            RecentApps.parse(dumpsys),
+        )
+    }
+
+    @Test
     fun aTaskWithoutAnActivityIsSkipped() {
         val dumpsys = """
               * Recent #0: Task{40a92d2 #71 type=standard I=com.example/.Main U=0 sz=0}

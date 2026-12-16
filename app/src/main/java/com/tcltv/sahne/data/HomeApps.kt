@@ -15,7 +15,15 @@ class HomeApps(private val context: Context, private val images: UserImages) {
     private val customCards = HashMap<String, ImageBitmap?>()
     private val folderCards = HashMap<String, LaunchableApp>()
 
-    fun decorate(apps: List<LaunchableApp>, overrides: Map<String, AppOverride>): List<LaunchableApp> =
+    fun decorate(apps: List<LaunchableApp>, overrides: Map<String, AppOverride>): List<LaunchableApp> {
+        // Drop cached pictures for icons the user replaced or reset, so old bitmaps don't pile up for the whole run.
+        val referenced = overrides.values.mapNotNull { it.icon }.toSet()
+        customIcons.keys.retainAll(referenced)
+        customCards.keys.retainAll(referenced)
+        return decorateUncached(apps, overrides)
+    }
+
+    private fun decorateUncached(apps: List<LaunchableApp>, overrides: Map<String, AppOverride>): List<LaunchableApp> =
         apps.map { app ->
             val override = overrides[app.packageName] ?: return@map app
             val picture = override.icon?.let(::customIcon)
@@ -34,13 +42,19 @@ class HomeApps(private val context: Context, private val images: UserImages) {
 
     /** The home list: apps that sit in a folder are replaced by one card per folder. */
     fun withFolders(decorated: List<LaunchableApp>, folders: List<Folder>): List<LaunchableApp> {
-        if (folders.isEmpty()) return decorated
+        if (folders.isEmpty()) {
+            folderCards.clear()
+            return decorated
+        }
         val byPackage = decorated.associateBy { it.packageName }
         val inFolder = folders.flatMap { it.apps }.toSet()
+        val liveKeys = HashSet<String>()
         val cards = folders.mapNotNull { folder ->
             val members = folder.apps.mapNotNull(byPackage::get)
-            if (members.isEmpty()) null else folderCard(folder, members)
+            if (members.isEmpty()) null else folderCard(folder, members, liveKeys)
         }
+        // Cards for folders or folder contents that no longer exist are dropped with the caches that held them.
+        folderCards.keys.retainAll(liveKeys)
         return decorated.filter { it.packageName !in inFolder } + cards
     }
 
@@ -56,9 +70,10 @@ class HomeApps(private val context: Context, private val images: UserImages) {
         customIcon(file)?.let { CardPicture.compose(it.asAndroidBitmap()).asImageBitmap() }
     }
 
-    private fun folderCard(folder: Folder, members: List<LaunchableApp>): LaunchableApp {
+    private fun folderCard(folder: Folder, members: List<LaunchableApp>, liveKeys: MutableSet<String>): LaunchableApp {
         // The card is redrawn only when the folder's name or what it shows changes.
         val key = folder.id + "|" + folder.name + "|" + members.joinToString { it.packageName + System.identityHashCode(it.icon) }
+        liveKeys += key
         return folderCards.getOrPut(key) { folderApp(context, folder, members) }
     }
 

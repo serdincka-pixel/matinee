@@ -105,6 +105,7 @@ fun PinPad(
             Modifier
                 .width(300.dp)
                 .glass(RoundedCornerShape(30.dp), GlassStyle.Dense)
+                .ignoreHeldOk()
                 .padding(horizontal = 24.dp, vertical = 22.dp)
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false

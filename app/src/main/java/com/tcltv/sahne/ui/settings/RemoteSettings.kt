@@ -49,6 +49,7 @@ import com.tcltv.sahne.system.LocalAdb
 import com.tcltv.sahne.ui.GlassStyle
 import com.tcltv.sahne.ui.Palette
 import com.tcltv.sahne.ui.glass
+import com.tcltv.sahne.ui.ignoreHeldOk
 import com.tcltv.sahne.ui.interStyle
 
 /** The remote's rows under Bluetooth and remote: the Home button service the keys depend on, Automatic ADB, the keys. */
@@ -110,6 +111,8 @@ internal fun KeyEditorPage(viewModel: LauncherViewModel, keyCode: Int, firstRow:
     var choosing by remember { mutableStateOf<PressType?>(null) }
     LaunchedEffect(Unit) { runCatching { firstRow.requestFocus() } }
     PanelList {
+        item {
+            Column {
         PressType.entries.forEachIndexed { index, press ->
             ValueRow(
                 stringResource(pressLabel(press)),
@@ -125,6 +128,8 @@ internal fun KeyEditorPage(viewModel: LauncherViewModel, keyCode: Int, firstRow:
             }
         }
         Note(R.string.note_key_normal)
+    }
+        }
     }
     choosing?.let { press ->
         ActionPickerDialog(
@@ -299,6 +304,7 @@ internal fun SettingsDialog(title: String, onDismiss: () -> Unit, content: @Comp
             Modifier
                 .width(440.dp)
                 .glass(RoundedCornerShape(28.dp), GlassStyle.Dense)
+                .ignoreHeldOk()
                 .padding(22.dp),
         ) {
             BasicText(title, style = interStyle(17.sp, 700))

@@ -1,5 +1,6 @@
 package com.tcltv.sahne.system
 
+import android.os.Build
 import com.tcltv.sahne.data.MemoryStatus
 
 /** One app task the TV keeps in its recent list, newest first. */
@@ -24,13 +25,19 @@ class RecentApps(private val adb: LocalAdb, private val ownPackage: String) {
      * keep running and only leave the list.
      */
     fun close(task: RecentTask): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            // Before Android 12 "am stack remove" takes a stack id, not a task id; passing one can remove an
+            // unrelated stack. Force-stopping also clears the app's recent task; protected apps stay as they are.
+            return MemoryStatus.isProtected(task.packageName) || adb.runQuietly("am force-stop ${task.packageName}")
+        }
         val remove = "am stack remove ${task.taskId}"
         val command = if (MemoryStatus.isProtected(task.packageName)) remove else "$remove; am force-stop ${task.packageName}"
         return adb.runQuietly(command)
     }
 
     companion object {
-        private val HEADER = Regex("""^\* Recent #\d+: Task\{\S+ #(\d+) type=(\w+)""")
+        // Android 10+ prints Task{... #id type=...}; Android 8/9 prints TaskRecord{... #id A=...} with no type.
+        private val HEADER = Regex("""^\* Recent #\d+: Task(?:Record)?\{\S+ #(\d+)(?:.*? type=(\w+))?""")
         private val COMPONENT_PREFIXES = listOf("mActivityComponent=", "realActivity=")
         private val APP_TYPES = setOf("standard", "undefined")
 
@@ -48,7 +55,9 @@ class RecentApps(private val adb: LocalAdb, private val ownPackage: String) {
                 val header = HEADER.find(line)
                 if (header != null) {
                     taskId = header.groupValues[1].toInt()
-                    isApp = header.groupValues[2] in APP_TYPES
+                    val type = header.groupValues[2]
+                    // The oldest dumps have no type field at all; those lists only hold app tasks.
+                    isApp = type.isEmpty() || type in APP_TYPES
                     continue
                 }
                 val id = taskId ?: continue

@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -40,7 +41,9 @@ class WatchNext(context: Context) {
     private val appContext = context.applicationContext
     private val resolver = appContext.contentResolver
     private val dir = File(appContext.filesDir, "watch_next")
+    private val sourcesFile = File(dir, "sources.json")
     private val coverSources = mutableMapOf<String, String>()
+    private var sourcesLoaded = false
     private val access = MutableStateFlow(hasAccess())
 
     fun hasAccess(): Boolean =
@@ -142,10 +145,16 @@ class WatchNext(context: Context) {
         }
     }
 
-    /** The app's cover as a local file, fetched again only when the app points to a different picture. */
+    /**
+     * The app's cover as a local file, fetched again only when the app points to a different picture. The source
+     * each file came from is kept on disk, so a restart doesn't refetch every cover, and a failed fetch keeps the
+     * previously saved picture instead of leaving the card blank.
+     */
     private fun cover(packageName: String, source: String): File? {
+        loadSources()
         val file = File(dir, "$packageName.jpg")
         if (coverSources[packageName] == source && file.isFile) return file
+        val cached = file.takeIf { it.isFile }
         val bitmap = try {
             open(Uri.parse(source))?.use { input -> decodeScaled(input.readCapped()) }
         } catch (e: IOException) {
@@ -154,15 +163,50 @@ class WatchNext(context: Context) {
         } catch (e: SecurityException) {
             Log.w(TAG, "Watch Next cover is closed to Matinee: ${e.message}")
             null
-        } ?: return null
+        } ?: return cached
+        val temp = File(dir, "$packageName.tmp")
         return try {
             dir.mkdirs()
-            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
-            coverSources[packageName] = source
-            file
+            val written = temp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+            if (written && temp.renameTo(file)) {
+                coverSources[packageName] = source
+                saveSources()
+                file
+            } else {
+                temp.delete()
+                cached
+            }
         } catch (e: IOException) {
             Log.w(TAG, "Couldn't save a Watch Next cover", e)
-            null
+            temp.delete()
+            cached
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    private fun loadSources() {
+        if (sourcesLoaded) return
+        sourcesLoaded = true
+        val json = runCatching { JSONObject(sourcesFile.readText()) }.getOrNull() ?: return
+        json.keys().forEach { pkg ->
+            json.optString(pkg).takeIf { it.isNotBlank() }?.let { coverSources[pkg] = it }
+        }
+    }
+
+    private fun saveSources() {
+        val json = JSONObject()
+        coverSources.forEach { (pkg, source) -> json.put(pkg, source) }
+        try {
+            dir.mkdirs()
+            val tmp = File(dir, "sources.tmp")
+            tmp.writeText(json.toString())
+            if (!tmp.renameTo(sourcesFile)) {
+                tmp.delete()
+                Log.w(TAG, "Couldn't save Watch Next cover sources")
+            }
+        } catch (e: IOException) {
+            Log.w(TAG, "Couldn't save Watch Next cover sources", e)
         }
     }
 

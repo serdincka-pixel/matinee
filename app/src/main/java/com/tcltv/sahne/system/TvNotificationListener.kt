@@ -72,7 +72,12 @@ class TvNotificationListener : NotificationListenerService() {
         }
         PlayStoreUpdates.publish(
             active
-                .filter { it.packageName == PLAY_STORE && it.notification.channelId in UPDATE_CHANNELS }
+                // Channel ids are chosen by the Play Store build and change between versions, so any update-named
+                // channel counts, not only the two seen on one TV.
+                .filter {
+                    it.packageName == PLAY_STORE &&
+                        (it.notification.channelId in UPDATE_CHANNELS || it.notification.channelId?.contains("update", ignoreCase = true) == true)
+                }
                 .mapNotNull { sbn ->
                     val extras = sbn.notification.extras
                     val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.takeIf { it.isNotBlank() }

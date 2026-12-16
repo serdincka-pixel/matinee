@@ -91,7 +91,7 @@ internal object CustomizationJson {
             (0 until array.length()).mapNotNull { i ->
                 val o = array.optJSONObject(i) ?: return@mapNotNull null
                 val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val apps = o.optJSONArray("apps")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+                val apps = o.optJSONArray("apps")?.stringItems().orEmpty()
                 AppRow(id, o.optString("name"), apps)
             }
         } catch (e: JSONException) {
@@ -106,12 +106,17 @@ internal object CustomizationJson {
             (0 until array.length()).mapNotNull { i ->
                 val o = array.optJSONObject(i) ?: return@mapNotNull null
                 val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val apps = o.optJSONArray("apps")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+                val apps = o.optJSONArray("apps")?.stringItems().orEmpty()
                 Folder(id, o.optString("name"), apps)
             }
         } catch (e: JSONException) {
             emptyList()
         }
+    }
+
+    /** Skips null or non-string entries instead of throwing, so one bad item doesn't discard the whole list. */
+    private fun JSONArray.stringItems(): List<String> = (0 until length()).mapNotNull { i ->
+        if (isNull(i)) null else (opt(i) as? String)?.takeIf { it.isNotBlank() }
     }
 }
 
@@ -127,6 +132,12 @@ class UserImages(context: Context) {
 
     fun delete(name: String) {
         file(name).delete()
+    }
+
+    fun files(): List<File> = dir.listFiles()?.filter { it.isFile }.orEmpty()
+
+    fun clear() {
+        files().forEach { it.delete() }
     }
 
     /** Decodes [name] scaled so its width is about [maxWidth], or null when it is missing or not an image. */

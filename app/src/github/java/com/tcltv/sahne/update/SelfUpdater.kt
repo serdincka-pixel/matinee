@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import com.tcltv.sahne.system.LocalAdb
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +48,7 @@ object SelfUpdater {
     val update: StateFlow<SelfUpdate?> = _update.asStateFlow()
 
     private val lock = Mutex()
+    private val installLock = Mutex()
 
     /** Android's confirmation screen for the update in progress, kept so it can be opened again if it didn't show. */
     @Volatile
@@ -90,31 +92,43 @@ object SelfUpdater {
     }
 
     /** Downloads the update and hands it to Android's installer, which asks the user to confirm. */
-    suspend fun install(context: Context) {
-        val current = _update.value ?: return
-        val url = downloadUrl ?: return
-        if (current.stage == SelfUpdate.Stage.DOWNLOADING) return
+    suspend fun install(context: Context) = installLock.withLock {
+        val current = _update.value ?: return@withLock
+        val url = downloadUrl ?: return@withLock
+        if (current.stage == SelfUpdate.Stage.DOWNLOADING) return@withLock
         if (current.stage == SelfUpdate.Stage.CONFIRMING) {
             // The screen is only started from the foreground; selecting the update again brings it back.
             pendingConfirmation?.let { runCatching { context.startActivity(Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-            return
+            return@withLock
         }
         if (!context.packageManager.canRequestPackageInstalls() && !allowInstalls(context)) {
             _update.value = current.copy(stage = SelfUpdate.Stage.NEEDS_PERMISSION)
-            return
+            return@withLock
         }
         _update.value = current.copy(stage = SelfUpdate.Stage.DOWNLOADING, percent = 0)
         val apk = File(context.cacheDir, APK_NAME)
         try {
             download(url, apk) { percent -> _update.value = _update.value?.copy(percent = percent) }
-            verify(context, apk)
+            // Parsing the downloaded APK reads the whole file; keep that off the main thread.
+            withContext(Dispatchers.IO) { verify(context, apk) }
             commit(context, apk)
             _update.value = _update.value?.copy(stage = SelfUpdate.Stage.CONFIRMING)
+        } catch (e: CancellationException) {
+            // The caller went away mid-download; make the update selectable again instead of leaving DOWNLOADING.
+            _update.value = _update.value?.copy(stage = SelfUpdate.Stage.FAILED)
+            throw e
         } catch (e: IOException) {
+            Log.w(TAG, "update install failed: ${e.message}")
+            _update.value = current.copy(stage = SelfUpdate.Stage.FAILED)
+        } catch (e: RuntimeException) {
+            // PackageInstaller throws unchecked exceptions when the install permission changed under us.
             Log.w(TAG, "update install failed: ${e.message}")
             _update.value = current.copy(stage = SelfUpdate.Stage.FAILED)
         } finally {
             apk.delete()
+            if (_update.value?.stage == SelfUpdate.Stage.DOWNLOADING) {
+                _update.value = _update.value?.copy(stage = SelfUpdate.Stage.FAILED)
+            }
         }
     }
 
@@ -231,22 +245,29 @@ object SelfUpdater {
             setSize(apk.length())
         }
         val sessionId = installer.createSession(params)
-        installer.openSession(sessionId).use { session ->
-            apk.inputStream().use { input ->
-                session.openWrite(APK_NAME, 0, apk.length()).use { output ->
-                    input.copyTo(output)
-                    session.fsync(output)
+        var committed = false
+        try {
+            installer.openSession(sessionId).use { session ->
+                apk.inputStream().use { input ->
+                    session.openWrite(APK_NAME, 0, apk.length()).use { output ->
+                        input.copyTo(output)
+                        session.fsync(output)
+                    }
                 }
+                // Mutable: the installer adds the status and the confirmation screen to it.
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                val status = PendingIntent.getBroadcast(
+                    context,
+                    sessionId,
+                    Intent(context, UpdateInstallReceiver::class.java).setPackage(context.packageName),
+                    flags,
+                )
+                session.commit(status.intentSender)
+                committed = true
             }
-            // Mutable: the installer adds the status and the confirmation screen to it.
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-            val status = PendingIntent.getBroadcast(
-                context,
-                sessionId,
-                Intent(context, UpdateInstallReceiver::class.java).setPackage(context.packageName),
-                flags,
-            )
-            session.commit(status.intentSender)
+        } finally {
+            // A half-written session would otherwise sit in the installer until Android cleans it up.
+            if (!committed) runCatching { installer.abandonSession(sessionId) }
         }
     }
 

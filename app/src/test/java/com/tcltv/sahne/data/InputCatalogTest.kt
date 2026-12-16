@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class InputCatalogTest {
 
@@ -36,5 +37,17 @@ class InputCatalogTest {
 
         assertEquals(DeviceLogo.OTHER, inputs.first { it.id == "hdmi1" }.logo)
         assertEquals(DeviceLogo.AV, inputs.first { it.id == "av1" }.logo)
+    }
+
+    @Test
+    fun detectionMatchesUpperCasedNamesUnderATurkishLocale() {
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            assertEquals(DeviceLogo.NINTENDO, DeviceLogo.detect("NINTENDO SWITCH"))
+            assertEquals(DeviceLogo.PLAYSTATION, DeviceLogo.detect("SONY PLAYSTATION 5"))
+        } finally {
+            Locale.setDefault(previous)
+        }
     }
 }

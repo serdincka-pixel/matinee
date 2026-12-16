@@ -180,6 +180,7 @@ private fun SwitcherCard(
     val scope = rememberCoroutineScope()
     // 0 at rest, 1 once the card has flown up and away as the app quits.
     val leaving = remember { Animatable(0f) }
+    var closing by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(18.dp)
     val sheen = rememberFocusSheen(focused)
     val lightCard = cardTheme == CardTheme.LIGHT
@@ -214,7 +215,9 @@ private fun SwitcherCard(
                 .onFocusChanged { focused = it.isFocused }
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown || event.key != Key.DirectionUp) return@onPreviewKeyEvent false
-                    if (leaving.value == 0f && !leaving.isRunning) {
+                    // Latch on closing: with reduce motion on, leaving stays at 0 and key repeat would close again.
+                    if (!closing) {
+                        closing = true
                         scope.launch {
                             if (!reduceMotion) leaving.animateTo(1f, tween(LEAVE_MILLIS))
                             onClose()

@@ -66,6 +66,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -425,9 +426,14 @@ internal fun ContinueAccessHint(viewModel: LauncherViewModel, modifier: Modifier
 /** TMDB's wide picture first, then the app's own cover, then the app's banner on its accent colour. */
 @Composable
 private fun CardPicture(entry: LastPlayed, app: LaunchableApp, viewModel: LauncherViewModel, preferCover: Boolean = false) {
-    var backdrop by remember(entry.title, entry.subtitle) { mutableStateOf<ImageBitmap?>(null) }
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val tmdbEnabled = settings.tmdbArtwork
+    var backdrop by remember(entry.title, entry.subtitle, tmdbEnabled) { mutableStateOf<ImageBitmap?>(null) }
     var cover by remember(entry.artworkPath, entry.updatedAt) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(entry.title, entry.subtitle) { backdrop = viewModel.loadBackdrop(entry) }
+    // Turning TMDB covers off drops the wide backdrop already on screen instead of keeping it until the title changes.
+    LaunchedEffect(entry.title, entry.subtitle, tmdbEnabled) {
+        backdrop = if (tmdbEnabled) viewModel.loadBackdrop(entry) else null
+    }
     LaunchedEffect(entry.artworkPath, entry.updatedAt) { cover = viewModel.loadArtwork(entry) }
     // A round frame shows the middle of the picture, where the app's own cover is more telling than a wide backdrop.
     val wide = if (preferCover && cover != null) null else backdrop

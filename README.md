@@ -39,9 +39,11 @@ Switch between them in **Settings → Home screen → Layout**.
 
 ## Make it yours
 
-- **Wallpapers.** Eight built-in wallpapers with an optional slowly moving light, seven photos, or a picture of your own. The shelf and menus show the wallpaper through frosted glass.
+- **Wallpapers.** Eleven built-in wallpapers, from soft pools of light to richer mesh gradients with a subtle vignette and an optional slowly moving light, seven photos, or a picture of your own. The shelf and menus show the wallpaper through frosted glass.
 - **Every app, your way.** Hold OK on an app to move it, rename it, change its picture, put it in a folder, lock it with a PIN or hide it. Pictures are chosen as files, so Matinee needs no storage permission.
-- **Screensaver.** A large clock over your wallpaper that moves to a new corner every minute.
+- **Screensaver.** A large clock over your wallpaper that moves to a new corner every minute, with the chosen city's weather beside it. With Automatic ADB it can also step aside while music plays, so the TV doesn't close a music app in the background.
+
+- **Backups.** Save your settings, custom app pictures and wallpapers into one file, restore or delete them whenever you like, or copy one to Downloads to move it to another TV. Turn on automatic backups and Matinee writes one a day on its own.
 
 | Wallpaper | App menu | Screensaver |
 |---|---|---|
@@ -50,7 +52,8 @@ Switch between them in **Settings → Home screen → Layout**.
 ## Everything on your TV in one place
 
 - **Inputs and Live TV.** Each HDMI input shows the connected device's name and whether it is on (HDMI-CEC); rename it and pick an icon. TVs with a tuner get a Live TV shortcut.
-- **At a glance.** Clock, weather for a city you pick, your network and a quick speed test in the top bar.
+- **At a glance.** Clock, weather for a city you pick, scores that can follow Beşiktaş in the Süper Lig and Europe, Beşiktaş basketball and Türkiye's women's volleyball team alongside the big football leagues, your network and a quick speed test in the top bar.
+- **Now playing.** Previous, play/pause and next buttons for whatever Spotify, YouTube or another player is playing, right in the top bar.
 - **One bell.** Play Store updates and new-device alerts in one place.
 - **Profile menu.** AirPlay and Chromecast status, memory use with a button to close apps waiting in the background, and settings.
 - **App switcher.** Press Home twice for your recent apps and close the ones you don't need.
@@ -79,7 +82,7 @@ Open Matinee, then go to **Settings → Home screen → Setup** (the profile but
 2. **Home button opens Matinee.** An optional accessibility service that opens Matinee when you press Home and whenever the TV brings back its own home screen. It sees only remote key presses and when the built-in home screen opens, and never reads the screen.
 3. **Notification access.** Powers Continue watching, the AirPlay and Chromecast status and Play Store update alerts. Matinee reads only what is playing and Play Store update notifications.
 4. **Automatic ADB** (optional). Matinee connects to the TV's own debugging port once, after you allow it on the TV, and grants itself what Android otherwise only allows from a computer. From then on it turns the items above on by itself, also on TVs whose settings lack those screens, and turns the Home button back on if the TV switches it off. Nothing leaves the TV.
-5. **Screensaver.** Make Matinee the screensaver; select it again to go back to the TV's own.
+5. **Screensaver.** Make Matinee the screensaver; select it again to go back to the TV's own. Under it you can show the weather on the screensaver and, once Automatic ADB is set up, pause the screensaver while music plays.
 
 Pick your weather city, profile name, wallpaper and layout under **Home screen**, and the language under **About → Language**.
 
@@ -92,7 +95,7 @@ Kotlin and Jetpack Compose, with a little native code for the AirPlay receiver. 
 adb install app/build/outputs/apk/github/debug/app-github-debug.apk
 ```
 
-The `github` flavor updates itself from GitHub releases; the `play` flavor is the Google Play build. Cover art from TMDB needs a read token in `~/.matinee-signing/api.properties` as `tmdbReadToken`; without it, Continue watching uses the apps' own pictures.
+The `github` flavor updates itself from GitHub releases; the `play` flavor is the Google Play build. The `dev` flavor builds the same app as `com.yigitcan.matinee.dev`, so it installs beside the release on a TV without removing your setup: `./gradlew assembleDevDebug`. Cover art from TMDB needs a read token in `~/.matinee-signing/api.properties` as `tmdbReadToken`; without it, Continue watching uses the apps' own pictures.
 
 ## License
 

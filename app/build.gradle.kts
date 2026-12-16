@@ -61,6 +61,13 @@ android {
     productFlavors {
         create("play") { dimension = "distribution" }
         create("github") { dimension = "distribution" }
+        // Installs next to the release as com.yigitcan.matinee.dev, so a work-in-progress build can be tried on a TV
+        // without uninstalling Matinee or losing its settings.
+        create("dev") {
+            dimension = "distribution"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
     }
 
     buildTypes {
@@ -110,4 +117,6 @@ dependencies {
     implementation("dev.mobile:dadb:2.0.0")
 
     testImplementation("junit:junit:4.13.2")
+    // Real org.json for JVM unit tests; android.jar only carries stubs that throw at run time.
+    testImplementation("org.json:json:20240303")
 }

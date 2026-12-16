@@ -100,8 +100,9 @@ class HomeKeyService : AccessibilityService() {
         if (learn(event)) return true
         val binding = bindings.current()[event.keyCode]
         if (event.keyCode == KeyEvent.KEYCODE_HOME) {
-            // Only a double press needs telling apart; without one, Home opens Matinee at once.
-            if (binding?.actions?.get(PressType.DOUBLE) == null) {
+            // With no binding at all, Home opens Matinee at once; otherwise the classifier tells short, long and
+            // double presses apart (a plain short press with no action still opens Matinee).
+            if (binding == null) {
                 if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) openMatinee(homePressed = true)
                 return true
             }

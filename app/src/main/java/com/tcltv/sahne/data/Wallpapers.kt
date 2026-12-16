@@ -93,6 +93,33 @@ enum class BuiltinWallpaper(val id: String, @StringRes val label: Int, val base:
             Blob(0.22f, 0.8f, 0.55f, 0xFFB86B3A.toInt(), 0.07f, 0.18f, 3.5f),
             Blob(0.6f, 0.95f, 0.4f, 0xFF7A4E2A.toInt(), 0.05f, 0.2f, 5f),
         ),
+    ),
+    PRISM(
+        "prism", R.string.wallpaper_prism, 0xFF070A18.toInt(),
+        listOf(
+            Blob(0.78f, 0.12f, 0.62f, 0xFF22D3EE.toInt(), 0.07f, 0.16f, 0f),
+            Blob(0.18f, 0.72f, 0.58f, 0xFF7C5CFF.toInt(), 0.06f, 0.14f, 2f),
+            Blob(0.64f, 0.92f, 0.5f, 0xFFF472B6.toInt(), 0.05f, 0.19f, 4f),
+            Blob(0.44f, 0.42f, 0.4f, 0xFF2563EB.toInt(), 0.04f, 0.11f, 3f),
+        ),
+    ),
+    LAGOON(
+        "lagoon", R.string.wallpaper_lagoon, 0xFF031014.toInt(),
+        listOf(
+            Blob(0.76f, 0.1f, 0.62f, 0xFF38BDF8.toInt(), 0.06f, 0.15f, 1f),
+            Blob(0.2f, 0.78f, 0.58f, 0xFF14B8A6.toInt(), 0.07f, 0.17f, 3f),
+            Blob(0.68f, 0.94f, 0.46f, 0xFFA3E635.toInt(), 0.05f, 0.13f, 5f),
+            Blob(0.4f, 0.36f, 0.38f, 0xFF0E7490.toInt(), 0.04f, 0.12f, 2.5f),
+        ),
+    ),
+    VELVET(
+        "velvet", R.string.wallpaper_velvet, 0xFF0B0612.toInt(),
+        listOf(
+            Blob(0.8f, 0.14f, 0.62f, 0xFF9D4EDD.toInt(), 0.07f, 0.15f, 0f),
+            Blob(0.22f, 0.8f, 0.56f, 0xFFF25F8B.toInt(), 0.06f, 0.18f, 2.5f),
+            Blob(0.62f, 0.92f, 0.44f, 0xFF3B2FBF.toInt(), 0.05f, 0.12f, 4.5f),
+            Blob(0.36f, 0.3f, 0.34f, 0xFFE0A857.toInt(), 0.04f, 0.1f, 1.5f),
+        ),
     );
 
     companion object {
@@ -218,6 +245,15 @@ object WallpaperRenderer {
             Shader.TileMode.CLAMP,
         )
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        // A soft vignette pulls the eye towards the middle and gives every wallpaper, photos included, more depth.
+        paint.shader = RadialGradient(
+            w * 0.5f, h * 0.5f, maxOf(w, h) * 0.72f,
+            intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT, withAlpha(base, 0.44f)),
+            floatArrayOf(0f, 0.62f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        paint.shader = null
     }
 
     private const val SCRIM_BASE = 0xFF0B0B0E.toInt()
@@ -258,7 +294,16 @@ class WallpaperResolver(private val context: Context, private val images: UserIm
             soft = half
         }
         val softHeight = (SOFT_WIDTH.toFloat() * full.height / full.width).toInt().coerceAtLeast(1)
-        soft = Bitmap.createScaledBitmap(soft, SOFT_WIDTH, softHeight, true).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }
+        val scaled = Bitmap.createScaledBitmap(soft, SOFT_WIDTH, softHeight, true)
+        // The halving steps and the final scale are only intermediates; release them so changing wallpapers doesn't
+        // leave full-screen bitmaps behind until the next GC (or ever, for native pixel memory).
+        if (soft !== full && soft !== scaled) soft.recycle()
+        val glassCopy = if (scaled.isMutable) {
+            scaled
+        } else {
+            scaled.copy(Bitmap.Config.ARGB_8888, true).also { scaled.recycle() }
+        }
+        soft = glassCopy
         WallpaperRenderer.drawScrims(Canvas(full), full.width, full.height)
         WallpaperRenderer.drawScrims(Canvas(soft), soft.width, soft.height)
         return ResolvedWallpaper(key, full.asImageBitmap(), soft.asImageBitmap(), null, glassDimFor(soft))

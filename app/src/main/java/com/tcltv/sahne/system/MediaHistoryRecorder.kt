@@ -65,7 +65,7 @@ class MediaHistoryRecorder(context: Context, private val listener: ComponentName
             watched.remove(gone)?.let { w ->
                 gone.unregisterCallback(w.callback)
                 // The session ended (app closed or switched away): save where the user stopped.
-                capture(gone.packageName, w)
+                capture(gone.packageName, w, force = true)
             }
         }
         controllers
@@ -83,24 +83,25 @@ class MediaHistoryRecorder(context: Context, private val listener: ComponentName
                         val previous = w.state
                         if (state != null && state.state in RECORDABLE_STATES) w.state = state
                         if (state?.state == PlaybackState.STATE_STOPPED || state?.state == PlaybackState.STATE_NONE) {
-                            if (previous != null) capture(controller.packageName, w)
+                            if (previous != null) capture(controller.packageName, w, force = true)
                             // Saved; a later session end must not count the stopped time as watched.
                             w.state = null
                         } else {
-                            capture(controller.packageName, w)
+                            // Pausing saves the exact spot; while playing, the throttle below keeps disk writes rare.
+                            capture(controller.packageName, w, force = state?.state != PlaybackState.STATE_PLAYING)
                         }
                     }
 
-                    override fun onSessionDestroyed() = capture(controller.packageName, w)
+                    override fun onSessionDestroyed() = capture(controller.packageName, w, force = true)
                 }
                 w = Watched(callback, controller.metadata, controller.playbackState?.takeIf { it.state in RECORDABLE_STATES })
                 controller.registerCallback(callback, handler)
                 watched[controller] = w
-                capture(controller.packageName, w)
+                capture(controller.packageName, w, force = true)
             }
     }
 
-    private fun capture(packageName: String, w: Watched) {
+    private fun capture(packageName: String, w: Watched, force: Boolean = false) {
         if (!recordingEnabled) return
         val state = w.state ?: return
         val metadata = w.metadata ?: return
@@ -113,7 +114,7 @@ class MediaHistoryRecorder(context: Context, private val listener: ComponentName
             ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
         val duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION)
         val position = currentPosition(state).let { if (duration > 0) it.coerceAtMost(duration) else it }
-        history.record(packageName, title, subtitle, artwork, position, duration)
+        history.record(packageName, title, subtitle, artwork, position, duration, force = force)
     }
 
     /** The reported position is from the last state update; while playing, add the time that has passed since. */

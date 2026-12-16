@@ -33,6 +33,12 @@ data class LastPlayed(
         get() = if (durationMs > 0 && positionMs >= 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else null
 }
 
+/** Progress at or past this counts as finished, so Continue watching stops offering the item. */
+internal const val FINISHED_PROGRESS = 0.995f
+
+/** False once the item is (almost) over; items without a known length always stay resumable. */
+fun LastPlayed.isResumable(): Boolean = progress?.let { it < FINISHED_PROGRESS } ?: true
+
 /**
  * The last item each app reported through its media session, kept only on this TV (app-private storage).
  * Shared by the notification listener (which records) and the launcher UI (which reads) in the same process.
@@ -51,13 +57,25 @@ class MediaHistory private constructor(context: Context) {
         scope.launch { lock.withLock { _entries.value = readIndex() } }
     }
 
-    fun record(packageName: String, title: String, subtitle: String?, artwork: Bitmap?, positionMs: Long, durationMs: Long) {
+    fun record(
+        packageName: String,
+        title: String,
+        subtitle: String?,
+        artwork: Bitmap?,
+        positionMs: Long,
+        durationMs: Long,
+        /** True when the player paused or ended: save the exact spot even if it moved less than the throttle. */
+        force: Boolean = false,
+    ) {
         scope.launch {
             lock.withLock {
                 val previous = _entries.value[packageName]
                 val sameItem = previous?.title == title && previous.subtitle == subtitle
                 // Players report position often; only a real change is worth a disk write and an artwork reload.
-                if (sameItem && kotlin.math.abs(positionMs - previous.positionMs) < MIN_POSITION_CHANGE_MS &&
+                // Duration counts as a change: players often report it as unknown (0) first and fill it in later,
+                // which is what gives the progress bar its length.
+                if (!force && sameItem && kotlin.math.abs(positionMs - previous.positionMs) < MIN_POSITION_CHANGE_MS &&
+                    durationMs == previous.durationMs &&
                     (artwork == null || previous.artworkPath != null)
                 ) {
                     return@withLock

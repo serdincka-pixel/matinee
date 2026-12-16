@@ -32,6 +32,7 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Never granted on install: the user grants it once through Settings → Remote → Automatic ADB, after which
          Matinee turns the Home button service back on by itself whenever the TV switches it off. -->
     <uses-permission
@@ -60,7 +61,14 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
-        <!-- System settings screens Matinee links to, resolved before starting so a closed screen falls back. -->
+        <!-- The picture picker used for app icons and wallpapers; without this entry Android 11+ hides it from
+             queryIntentActivities and Matinee wrongly falls back to its own folder list. -->
+        <intent>
+            <action android:name="android.intent.action.GET_CONTENT" />
+            <category android:name="android.intent.category.OPENABLE" />
+            <data android:mimeType="image/*" />
+        </intent>
+        <!-- System settings screens Matinee links to, including the ones queried before starting. -->
         <intent>
             <action android:name="android.settings.ACCESSIBILITY_SETTINGS" />
         </intent>
@@ -177,6 +185,26 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+
+        <!-- Pauses the TV's screensaver while music plays, so the TV doesn't close the music app behind it. -->
+        <service
+            android:name=".system.ScreensaverGuardService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the TV screensaver paused while music is playing so playback is not interrupted" />
+        </service>
+
+        <receiver
+            android:name=".system.ScreensaverGuardBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".system.CloseAppsReceiver"

@@ -27,6 +27,9 @@ import com.tcltv.sahne.system.InputSwitcher
 import com.tcltv.sahne.system.HomeKeyWatchdog
 import com.tcltv.sahne.system.LocalAdb
 import com.tcltv.sahne.system.Screensaver
+import com.tcltv.sahne.system.ScreensaverGuard
+import com.tcltv.sahne.data.BackupInfo
+import com.tcltv.sahne.data.BackupStore
 import com.tcltv.sahne.update.SelfUpdate
 import com.tcltv.sahne.update.SelfUpdater
 import kotlinx.coroutines.Dispatchers
@@ -61,15 +64,22 @@ import com.tcltv.sahne.data.HdmiInput
 import com.tcltv.sahne.data.InputCatalog
 import com.tcltv.sahne.data.RawHdmiInput
 import com.tcltv.sahne.data.LastPlayed
+import com.tcltv.sahne.data.isResumable
 import com.tcltv.sahne.data.TmdbArtwork
 import com.tcltv.sahne.data.LiveTvCatalog
 import com.tcltv.sahne.data.LiveTvInput
+import com.tcltv.sahne.data.LeagueTeams
+import com.tcltv.sahne.data.MatchState
+import com.tcltv.sahne.data.ScoresClient
+import com.tcltv.sahne.data.SportsMatch
 import com.tcltv.sahne.data.MediaHistory
 import com.tcltv.sahne.data.WatchNext
 import com.tcltv.sahne.data.ProfilePhoto
 import com.tcltv.sahne.system.Connection
 import com.tcltv.sahne.system.HomeKeyService
 import com.tcltv.sahne.system.NetworkStatus
+import com.tcltv.sahne.system.NowPlayingController
+import com.tcltv.sahne.system.NowPlayingState
 import com.tcltv.sahne.system.RecentApps
 import com.tcltv.sahne.system.RecentTask
 import com.tcltv.sahne.system.SpeedTest
@@ -196,6 +206,21 @@ sealed interface CitySearchState {
     data object Failed : CitySearchState
 }
 
+sealed interface ScoresUiState {
+    data object Loading : ScoresUiState
+
+    /** Scores are switched off in the settings. */
+    data object Hidden : ScoresUiState
+    data object Unavailable : ScoresUiState
+    data class Ready(val matches: List<SportsMatch>) : ScoresUiState
+}
+
+sealed interface TeamsUiState {
+    data object Loading : TeamsUiState
+    data object Unavailable : TeamsUiState
+    data class Ready(val leagues: List<LeagueTeams>) : TeamsUiState
+}
+
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
 
     private val settingsStore = SettingsStore(application)
@@ -213,6 +238,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val homeKeyGuard = HomeKeyGuard(application)
     private val localAdb = LocalAdb(application)
     private val screensaver = Screensaver(application)
+    private val backupStore = BackupStore(application, settingsStore)
+    private val nowPlayingController = NowPlayingController(application, ComponentName(application, TvNotificationListener::class.java))
+    private val scoresClient = ScoresClient()
+
+    val nowPlaying: StateFlow<NowPlayingState?> = nowPlayingController.state
+
+    private val _scores = MutableStateFlow<ScoresUiState>(ScoresUiState.Loading)
+    val scores: StateFlow<ScoresUiState> = _scores.asStateFlow()
+
+    private val _teams = MutableStateFlow<TeamsUiState>(TeamsUiState.Loading)
+    val teams: StateFlow<TeamsUiState> = _teams.asStateFlow()
+    private val teamsLock = Mutex()
     private val keyBindingStore = KeyBindingStore(application)
     private val backgroundApps = BackgroundApps(localAdb, application.packageName)
     private val recentApps = RecentApps(localAdb, application.packageName)
@@ -379,12 +416,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
 
-    /** Apps' last played items for the Continue watching row, newest first, only for apps still installed. */
-    val continueWatching: StateFlow<List<ContinueItem>> = combine(lastPlayed, appsForSettings) { entries, apps ->
+    /**
+     * Apps' last played items for the Continue watching row, newest first, only for apps still installed and shown on
+     * the home screen. Items that were watched to the end drop out instead of offering a finished film or track.
+     */
+    val continueWatching: StateFlow<List<ContinueItem>> = combine(lastPlayed, appsForSettings, settings) { entries, apps, s ->
         val byPackage = apps.associateBy { it.packageName }
         entries.values
+            .filter { it.isResumable() }
             .sortedByDescending { it.updatedAt }
-            .mapNotNull { entry -> byPackage[entry.packageName]?.let { ContinueItem(entry, it) } }
+            .mapNotNull { entry ->
+                val app = byPackage[entry.packageName] ?: return@mapNotNull null
+                // An app the user hid from the home screen shouldn't keep a card there through Continue watching.
+                if (AppCatalog.isHidden(app, s)) null else ContinueItem(entry, app)
+            }
             .take(CONTINUE_LIMIT)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -496,7 +541,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { runWeatherLoop() }
         viewModelScope.launch { watchForNewDevices() }
         viewModelScope.launch { runAirPlayReceiver() }
+        viewModelScope.launch { runScoresLoop() }
+        nowPlayingController.start()
         if (localAdb.isSetUp()) HomeKeyWatchdog.schedule(application)
+        // Keep the music-aware screensaver helper running exactly while the setting is on (and ADB is granted).
+        viewModelScope.launch {
+            settingsStore.settings.map { it.screensaverMusicGuard }.distinctUntilChanged().collect { enabled ->
+                ScreensaverGuard.sync(application, enabled)
+            }
+        }
+        // Turning automatic backups on takes one right away, so the user sees it happen.
+        viewModelScope.launch {
+            settingsStore.settings.map { it.autoBackup }.distinctUntilChanged().collect { enabled ->
+                if (enabled) backupStore.autoBackupIfDue(versionName)
+            }
+        }
     }
 
     private val _settingsRequested = MutableStateFlow(false)
@@ -566,7 +625,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Looks up which apps are still running; the shell commands block on a socket, so this runs off the main thread. */
     fun refreshBackgroundApps() {
         viewModelScope.launch {
-            val candidates = allApps.value.filter { it.folderId == null }.associateBy { it.packageName }
+            // decoratedApps, not allApps: apps inside folders are still running apps that can be closed.
+            val candidates = decoratedApps.value.filter { it.folderId == null }.associateBy { it.packageName }
             val running = withContext(Dispatchers.IO) { backgroundApps.running(candidates.keys) }
             _backgroundApps.value = if (running == null) {
                 BackgroundAppsState.NeedsAdb
@@ -646,6 +706,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if (result == LocalAdb.SetupResult.DONE) {
                 HomeKeyWatchdog.schedule(getApplication())
                 homeKeyGuard.repairIfNeeded()
+                // The grant just arrived; start the screensaver helper if the user already turned it on.
+                ScreensaverGuard.sync(getApplication(), settings.value.screensaverMusicGuard)
             }
             _adbSetup.value = when (result) {
                 LocalAdb.SetupResult.DONE -> AdbSetupState.Ready
@@ -917,6 +979,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return listOf(homeWorks, hasNotificationAccess(), watchNext.hasAccess()).count { !it }
     }
 
+    fun canGuardScreensaver(): Boolean = ScreensaverGuard.canWrite(getApplication())
+
+    /** The backups in the backups folder, newest first. */
+    fun backups(): List<BackupInfo> = backupStore.list()
+
+    val backupsFolder: String get() = backupStore.folder.path
+
+    suspend fun createBackup(): BackupInfo? = backupStore.create(versionName)
+
+    suspend fun restoreBackup(info: BackupInfo): Boolean {
+        val restored = backupStore.restore(info)
+        if (restored) _avatar.value = profilePhoto.load()
+        return restored
+    }
+
+    fun deleteBackup(info: BackupInfo): Boolean = backupStore.delete(info)
+
+    fun canExportBackup(): Boolean = backupStore.canExportToDownloads()
+
+    suspend fun exportBackup(info: BackupInfo): Boolean = backupStore.exportToDownloads(info)
+
     /** Null when the TV doesn't tell apps which screensaver is chosen. */
     fun isMatineeScreensaver(): Boolean? = screensaver.isMatinee()
 
@@ -951,8 +1034,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         receiverRefresh.value++
         _notificationAccess.value = hasNotificationAccess()
         watchNext.onAccessChanged()
+        nowPlayingController.refresh()
         // With Automatic ADB set up, a stopped or switched-off Home button is turned back on without asking.
         viewModelScope.launch { homeKeyGuard.repairIfNeeded() }
+        viewModelScope.launch { if (settingsStore.settings.first().autoBackup) backupStore.autoBackupIfDue(versionName) }
         viewModelScope.launch { SelfUpdater.checkIfDue(getApplication()) }
         updateMemory(memoryStatus.snapshot())
         memoryPollJob?.cancel()
@@ -975,12 +1060,74 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         memoryPollJob = null
     }
 
+    override fun onCleared() {
+        nowPlayingController.stop()
+        super.onCleared()
+    }
+
+    fun nowPlayingTogglePlayPause() = nowPlayingController.togglePlayPause()
+
+    fun nowPlayingSkipNext() = nowPlayingController.skipNext()
+
+    fun nowPlayingSkipPrevious() = nowPlayingController.skipPrevious()
+
+    /** Loads the team list for the selection screen; already loaded lists are reused. */
+    fun loadTeams(force: Boolean = false) {
+        if (!force && _teams.value is TeamsUiState.Ready) return
+        _teams.value = TeamsUiState.Loading
+        viewModelScope.launch {
+            val leagues = scoresClient.teams()
+            _teams.value = if (leagues.isEmpty()) TeamsUiState.Unavailable else TeamsUiState.Ready(leagues)
+        }
+    }
+
+    fun toggleFavoriteTeam(teamId: String) {
+        viewModelScope.launch {
+            teamsLock.withLock {
+                val current = settingsStore.settings.first().favoriteTeams
+                settingsStore.setFavoriteTeams(if (teamId in current) current - teamId else current + teamId)
+            }
+        }
+    }
+
+    fun clearFavoriteTeams() {
+        viewModelScope.launch {
+            teamsLock.withLock { settingsStore.setFavoriteTeams(emptySet()) }
+        }
+    }
+
+    /** Refreshes the scoreboards while scores are on; live matches update every minute, otherwise every few. */
+    private suspend fun runScoresLoop() {
+        settingsStore.settings.map { it.showScores }.distinctUntilChanged().collectLatest { enabled ->
+            if (!enabled) {
+                _scores.value = ScoresUiState.Hidden
+                return@collectLatest
+            }
+            while (true) {
+                val matches = try {
+                    scoresClient.today()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: IOException) {
+                    null
+                }
+                if (matches != null) {
+                    _scores.value = ScoresUiState.Ready(matches)
+                } else if (_scores.value !is ScoresUiState.Ready) {
+                    _scores.value = ScoresUiState.Unavailable
+                }
+                delay(if (matches?.any { it.state == MatchState.LIVE } == true) SCORES_LIVE_REFRESH_MS else SCORES_REFRESH_MS)
+            }
+        }
+    }
+
     fun cleanMemory() {
         if (_cleaning.value) return
         _cleaning.value = true
         viewModelScope.launch {
             try {
-                val candidates = allApps.value.map { it.packageName }
+                // decoratedApps, not allApps: folder cards stand in for their apps there, so those apps would be skipped.
+                val candidates = decoratedApps.value.map { it.packageName }
                 val forceStop = if (localAdb.isSetUp()) backgroundApps::stopRunning else null
                 _lastClean.value = memoryStatus.clean(candidates, settings.value.memoryCleanExclusions, forceStop)
                 _memory.value = memoryStatus.snapshot()
@@ -1103,6 +1250,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun resetInputOverride(input: HdmiInput) = update { setInputOverride(input.id, null, null) }
 
     private val orderLock = Mutex()
+    private val visibilityLock = Mutex()
+    private val exclusionLock = Mutex()
 
     /**
      * Moves among the cards the user can see; hidden apps keep their relative order after them.
@@ -1126,12 +1275,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleHidden(packageName: String) = update {
-        val current = settings.first()
-        val app = allApps.value.firstOrNull { it.packageName == packageName } ?: return@update
-        if (AppCatalog.isHidden(app, current)) {
-            setAppVisibility(hidden = current.hiddenApps - packageName, shown = current.shownApps + packageName)
-        } else {
-            setAppVisibility(hidden = current.hiddenApps + packageName, shown = current.shownApps - packageName)
+        // Serialized: two quick toggles must each start from the previous one's saved sets, not overwrite it.
+        visibilityLock.withLock {
+            val current = settings.first()
+            // decoratedApps, not allApps: an app inside a folder is still an installed app that can be shown or hidden.
+            val app = decoratedApps.value.firstOrNull { it.packageName == packageName } ?: return@withLock
+            if (AppCatalog.isHidden(app, current)) {
+                setAppVisibility(hidden = current.hiddenApps - packageName, shown = current.shownApps + packageName)
+            } else {
+                setAppVisibility(hidden = current.hiddenApps + packageName, shown = current.shownApps - packageName)
+            }
         }
     }
 
@@ -1147,8 +1300,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** A blank name goes back to the app's own name. */
     fun renameApp(packageName: String, name: String) {
-        val app = allApps.value.firstOrNull { it.packageName == packageName } ?: return
-        if (app.folderId != null) renameFolder(app.folderId, name) else changeOverride(packageName) { it.copy(label = name.trim().ifEmpty { null }) }
+        // A folder card renames the folder; anything else is a real app, including apps that sit inside a folder.
+        val folderId = allApps.value.firstOrNull { it.packageName == packageName }?.folderId
+        if (folderId != null) {
+            renameFolder(folderId, name)
+            return
+        }
+        decoratedApps.value.firstOrNull { it.packageName == packageName } ?: return
+        changeOverride(packageName) { it.copy(label = name.trim().ifEmpty { null }) }
     }
 
     fun setAppLocked(packageName: String, locked: Boolean) = changeOverride(packageName) { it.copy(locked = locked) }
@@ -1159,7 +1318,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val current = settings.first().appOverrides
             val previous = current[packageName]?.icon
             val name = picture?.let { "icon_${packageName.hashCode().toUInt()}_${System.currentTimeMillis()}.img" }
-            if (picture != null && name != null) picture.renameTo(userImages.file(name))
+            if (picture != null && name != null && !picture.renameTo(userImages.file(name))) {
+                // The new picture never arrived: keep the previous icon (and its file) instead of pointing at nothing.
+                picture.delete()
+                return@withLock
+            }
             if (previous != null) userImages.delete(previous)
             val next = (current[packageName] ?: AppOverride()).copy(icon = name)
             setAppOverrides(if (next.isDefault) current - packageName else current + (packageName to next))
@@ -1288,8 +1451,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleCleanExclusion(packageName: String) = update {
-        val excluded = settings.first().memoryCleanExclusions
-        setMemoryCleanExclusions(if (packageName in excluded) excluded - packageName else excluded + packageName)
+        exclusionLock.withLock {
+            val excluded = settings.first().memoryCleanExclusions
+            setMemoryCleanExclusions(if (packageName in excluded) excluded - packageName else excluded + packageName)
+        }
     }
 
     private companion object {
@@ -1297,6 +1462,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         // Not in the public SDK; the setting Android's notification access screen writes.
         const val ENABLED_NOTIFICATION_LISTENERS = "enabled_notification_listeners"
         const val CLOSE_SETTLE_MILLIS = 600L
+        const val SCORES_LIVE_REFRESH_MS = 60_000L
+        const val SCORES_REFRESH_MS = 5 * 60_000L
+        // The media controls show on home only while a session has something to control.
         const val SWITCHER_LIMIT = 12
         const val CONTINUE_LIMIT = 12
         const val CATALOG_WAIT_MILLIS = 3_000L

@@ -199,7 +199,7 @@ internal fun GridHome(
             GridHero(current, lastPlayed[current.packageName], viewModel, Modifier.graphicsLayer { alpha = heroAlpha.value }, showLogo = settings.heroLogo)
         }
         if (snowing) SnowfallLayer()
-        TopBar(viewModel, onOpenSettings, Modifier.padding(start = GRID_SIDE.dp, end = GRID_SIDE.dp, top = 30.dp), entry = topBarFocus, canHide = true)
+        TopBar(viewModel, onOpenSettings, Modifier.padding(start = GRID_SIDE.dp, end = GRID_SIDE.dp, top = 30.dp), entry = topBarFocus, canHide = true, showNowPlaying = true)
 
         // Apps the user put in rows of their own appear there, and leave the shelf and the main grid.
         val customRows = remember(settings.rows, apps) {
@@ -475,6 +475,7 @@ private fun GridTile(
 private fun AddTile(enabled: Boolean, isRowEnd: Boolean, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(TILE_RADIUS.dp)
+    val addLabel = stringResource(R.string.add_app)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
@@ -484,6 +485,7 @@ private fun AddTile(enabled: Boolean, isRowEnd: Boolean, onClick: () -> Unit) {
                 .glass(shape, if (focused) GlassStyle.Lit else GlassStyle.Pill)
                 .blockRightExit(isRowEnd)
                 .onFocusChanged { focused = it.isFocused }
+                .semantics { contentDescription = addLabel }
                 .clickable(enabled = enabled, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
@@ -492,7 +494,7 @@ private fun AddTile(enabled: Boolean, isRowEnd: Boolean, onClick: () -> Unit) {
             }
         }
         Box(Modifier.height(22.dp).padding(top = 7.dp), contentAlignment = Alignment.Center) {
-            if (focused) BasicText(stringResource(R.string.add_app), maxLines = 1, style = interStyle(11.sp, 600))
+            if (focused) BasicText(addLabel, maxLines = 1, style = interStyle(11.sp, 600))
         }
     }
 }

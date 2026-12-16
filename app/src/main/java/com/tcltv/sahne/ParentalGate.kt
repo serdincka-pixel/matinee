@@ -11,6 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** A question the PIN screen is asking: why, and what to do once the right PIN is entered. */
@@ -64,22 +66,26 @@ class ParentalGate(
         _request.value = null
     }
 
-    suspend fun submit(pin: String): PinResult {
-        val request = _request.value ?: return PinResult.Wrong(0)
+    private val submitLock = Mutex()
+
+    suspend fun submit(pin: String): PinResult = submitLock.withLock {
+        val request = _request.value ?: return@withLock PinResult.Wrong(0)
         val parental = settings.value.parental
         val remaining = parental.lockoutRemainingMillis(System.currentTimeMillis())
-        if (remaining > 0) return PinResult.Locked(remaining)
+        if (remaining > 0) return@withLock PinResult.Locked(remaining)
         val ok = withContext(worker) { PinHasher.matches(pin, parental) }
+        // Hashing takes a moment; the PIN screen may have been dismissed or replaced in the meantime.
+        if (_request.value !== request) return@withLock PinResult.Wrong(0)
         if (!ok) {
-            store.recordPinFailure(System.currentTimeMillis())
-            val failures = parental.failures + 1
+            // The store's count is the authoritative one, serialized by submitLock.
+            val failures = store.recordPinFailure(System.currentTimeMillis())
             val lock = PinHasher.lockoutMillisAfter(failures)
-            return if (lock > 0) PinResult.Locked(lock) else PinResult.Wrong(failures)
+            return@withLock if (lock > 0) PinResult.Locked(lock) else PinResult.Wrong(failures)
         }
         store.clearPinFailures()
         _request.value = null
         request.action()
-        return PinResult.Accepted
+        PinResult.Accepted
     }
 
     /** Sets or changes the PIN. Changing it needs the old one first, which the caller asks for with [requireForAdmin]. */

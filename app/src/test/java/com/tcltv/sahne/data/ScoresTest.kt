@@ -1,0 +1,184 @@
+package com.tcltv.sahne.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ScoresTest {
+
+    private val json = """
+        {
+          "leagues": [{"name": "Turkish Super Lig"}],
+          "events": [
+            {
+              "id": "100",
+              "date": "2026-12-16T18:00Z",
+              "status": {"displayClock": "63'", "type": {"state": "in", "shortDetail": "63'"}},
+              "competitions": [{
+                "competitors": [
+                  {"homeAway": "home", "score": "2", "team": {"id": "432", "displayName": "Galatasaray", "abbreviation": "GAL"}},
+                  {"homeAway": "away", "score": "1", "team": {"id": "436", "displayName": "Fenerbahçe", "abbreviation": "FEN"}}
+                ]
+              }]
+            },
+            {
+              "id": "101",
+              "date": "2026-12-20T17:00Z",
+              "status": {"displayClock": "0'", "type": {"state": "pre", "shortDetail": "Scheduled"}},
+              "competitions": [{
+                "competitors": [
+                  {"homeAway": "home", "score": "0", "team": {"id": "780", "displayName": "Amed SFK", "abbreviation": "AME"}},
+                  {"homeAway": "away", "score": "0", "team": {"id": "789", "displayName": "Göztepe", "abbreviation": "GOZ"}}
+                ]
+              }]
+            },
+            {
+              "id": "102",
+              "date": "2026-12-15T17:00Z",
+              "status": {"displayClock": "90'", "type": {"state": "post", "shortDetail": "FT"}},
+              "competitions": [{
+                "competitors": [
+                  {"homeAway": "home", "score": "0", "team": {"id": "100", "displayName": "Beşiktaş", "abbreviation": "BJK"}},
+                  {"homeAway": "away", "score": "0", "team": {"id": "101", "displayName": "Trabzonspor", "abbreviation": "TRA"}}
+                ]
+              }]
+            }
+          ]
+        }
+    """.trimIndent()
+
+    @Test
+    fun liveUpcomingAndFinishedMatchesAreParsed() {
+        val matches = EspnScores.parse(json, "Fallback")
+        assertEquals(3, matches.size)
+
+        val live = matches[0]
+        assertEquals("Turkish Super Lig", live.league)
+        assertEquals(MatchState.LIVE, live.state)
+        assertEquals("Galatasaray", live.home)
+        assertEquals(2, live.homeScore)
+        assertEquals(1, live.awayScore)
+        assertEquals("63'", live.detail)
+        assertEquals("GAL 2-1 FEN", live.ticker)
+        assertEquals("432", live.homeId)
+        assertEquals("436", live.awayId)
+        assertEquals(SportKind.FOOTBALL, live.sport)
+
+        val upcoming = matches[1]
+        assertEquals(MatchState.UPCOMING, upcoming.state)
+        assertFalse(upcoming.hasScore)
+        assertNull(upcoming.homeScore)
+        assertEquals("AME - GOZ", upcoming.ticker)
+
+        val finished = matches[2]
+        assertEquals(MatchState.FINISHED, finished.state)
+        assertTrue(finished.hasScore)
+        assertEquals("FT", finished.detail)
+    }
+
+    @Test
+    fun brokenOrEmptyPayloadsGiveNoMatches() {
+        assertEquals(emptyList<SportsMatch>(), EspnScores.parse("not json", "L"))
+        assertEquals(emptyList<SportsMatch>(), EspnScores.parse("{}", "L"))
+        assertEquals(emptyList<SportsMatch>(), EspnScores.parse("""{"events":[]}""", "L"))
+    }
+
+    @Test
+    fun followedTeamsNarrowTheMatchesAndAnEmptySelectionShowsAll() {
+        val matches = EspnScores.parse(json, "Fallback")
+        assertEquals(3, matches.size)
+        assertEquals(matches, matches.forFavoriteTeams(emptySet()))
+        assertEquals(listOf(matches[0]), matches.forFavoriteTeams(setOf("432")))
+        assertEquals(listOf(matches[1]), matches.forFavoriteTeams(setOf("789")))
+        assertTrue(matches.forFavoriteTeams(setOf("unknown")).isEmpty())
+        assertEquals(listOf(matches[2]), matches.forFavoriteTeams(setOf("100", "bball:besiktas")))
+    }
+
+    @Test
+    fun teamListsAreParsedSortedAndKeepTheirLeague() {
+        val teamsJson = """
+            {"sports":[{"leagues":[{"name":"Turkish Super Lig","teams":[
+              {"team":{"id":"432","displayName":"Galatasaray"}},
+              {"team":{"id":"436","displayName":"Fenerbahçe"}},
+              {"team":{"id":"","displayName":"Broken"}}
+            ]}]}]}
+        """.trimIndent()
+        val league = EspnScores.parseTeams(teamsJson, "Fallback")
+        assertEquals(SportKind.FOOTBALL, league.sport)
+        assertEquals("Turkish Super Lig", league.league)
+        assertEquals(listOf(ScoreTeam("436", "Fenerbahçe"), ScoreTeam("432", "Galatasaray")).sortedBy { it.name.lowercase() }, league.teams)
+        assertEquals(2, league.teams.size)
+        assertEquals("Fallback", EspnScores.parseTeams("not json", "Fallback").league)
+    }
+
+    @Test
+    fun missingLeagueNameFallsBackToTheRequestedLeague() {
+        val one = """{"events":[{"id":"1","competitions":[{"competitors":[{"homeAway":"home","team":{"displayName":"A"}},{"homeAway":"away","team":{"displayName":"B"}}]}]}]}"""
+        val matches = EspnScores.parse(one, "Premier League")
+        assertEquals(1, matches.size)
+        assertEquals("Premier League", matches[0].league)
+        assertEquals("A - B", matches[0].ticker)
+    }
+
+    @Test
+    fun flashscoreBasketballKeepsOnlyBesiktasMatches() {
+        // Blocks are separated by ~, fields by ¬ and key/value by ÷, exactly as the public feed delivers them.
+        val feed = listOf(
+            "SA\u00f73\u00ac",
+            "ZA\u00f7EUROPE: Euroleague\u00acZEE\u00f7abc\u00ac",
+            "AA\u00f7match1\u00acAD\u00f71797440400\u00acAB\u00f73\u00acAE\u00f7Besiktas\u00acAF\u00f7Olimpia Milano\u00acAG\u00f777\u00acAH\u00f784\u00acWM\u00f7BES\u00acWN\u00f7OLI\u00ac",
+            "AA\u00f7match2\u00acAD\u00f71797440400\u00acAB\u00f73\u00acAE\u00f7Real Madrid\u00acAF\u00f7Barcelona\u00acAG\u00f790\u00acAH\u00f788\u00ac",
+            "ZA\u00f7TURKEY: Basketbol S\u00fcper Ligi\u00ac",
+            "AA\u00f7match3\u00acAD\u00f71797520000\u00acAB\u00f71\u00acAE\u00f7Esenler Erokspor\u00acAF\u00f7Besiktas\u00acAG\u00f70\u00acAH\u00f70\u00acWM\u00f7ERO\u00acWN\u00f7BES\u00ac",
+        ).joinToString("~")
+        val matches = FlashscoreScores.parse(feed, SportKind.BASKETBALL)
+
+        assertEquals(2, matches.size)
+        val played = matches[0]
+        assertEquals(SportKind.BASKETBALL, played.sport)
+        assertEquals("EuroLeague", played.league)
+        assertEquals(BESIKTAS_BASKETBALL_ID, played.homeId)
+        assertEquals(77, played.homeScore)
+        assertEquals(84, played.awayScore)
+        assertEquals(MatchState.FINISHED, played.state)
+        assertEquals("BJK 77-84 OLI", played.ticker)
+
+        val upcoming = matches[1]
+        assertEquals("Basketbol Süper Ligi", upcoming.league)
+        assertEquals(BESIKTAS_BASKETBALL_ID, upcoming.awayId)
+        assertEquals(MatchState.UPCOMING, upcoming.state)
+        assertFalse(upcoming.hasScore)
+        assertTrue(BESIKTAS_BASKETBALL_ID in DEFAULT_FAVORITE_TEAMS)
+    }
+
+    @Test
+    fun flashscoreVolleyballKeepsOnlyTurkiyeWomensMatches() {
+        val feed = listOf(
+            "SA\u00f712\u00ac",
+            "ZA\u00f7WORLD: Nations League Women\u00acZEE\u00f7v1\u00ac",
+            "AA\u00f7volley1\u00acAD\u00f71797440400\u00acAB\u00f73\u00acAE\u00f7Turkey\u00acAF\u00f7Brazil\u00acAG\u00f73\u00acAH\u00f71\u00acWM\u00f7TUR\u00acWN\u00f7BRA\u00ac",
+            "AA\u00f7volley2\u00acAD\u00f71797440400\u00acAB\u00f73\u00acAE\u00f7Italy\u00acAF\u00f7Poland\u00acAG\u00f73\u00acAH\u00f72\u00ac",
+            "AA\u00f7volley3\u00acAD\u00f71797600000\u00acAB\u00f71\u00acAE\u00f7Italy\u00acAF\u00f7Turkey\u00acAG\u00f70\u00acAH\u00f70\u00acWM\u00f7ITA\u00acWN\u00f7TUR\u00ac",
+            "ZA\u00f7WORLD: Nations League\u00ac",
+            "AA\u00f7men1\u00acAD\u00f71797440400\u00acAB\u00f73\u00acAE\u00f7Turkey\u00acAF\u00f7Japan\u00acAG\u00f73\u00acAH\u00f72\u00ac",
+        ).joinToString("~")
+        val matches = FlashscoreScores.parse(feed, SportKind.VOLLEYBALL)
+
+        assertEquals(2, matches.size)
+        val played = matches[0]
+        assertEquals(SportKind.VOLLEYBALL, played.sport)
+        assertEquals("Voleybol Milletler Ligi", played.league)
+        assertEquals("Turkey", played.home)
+        assertEquals(TURKEY_WOMEN_VOLLEYBALL_ID, played.homeId)
+        assertEquals(MatchState.FINISHED, played.state)
+        assertEquals("TUR 3-1 BRA", played.ticker)
+
+        val upcoming = matches[1]
+        assertEquals(TURKEY_WOMEN_VOLLEYBALL_ID, upcoming.awayId)
+        assertEquals(MatchState.UPCOMING, upcoming.state)
+        assertFalse(upcoming.hasScore)
+        assertTrue(TURKEY_WOMEN_VOLLEYBALL_ID in DEFAULT_FAVORITE_TEAMS)
+    }
+}

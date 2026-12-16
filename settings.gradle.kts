@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Matinee"
+rootProject.name = "SerTV"
 include(":app")

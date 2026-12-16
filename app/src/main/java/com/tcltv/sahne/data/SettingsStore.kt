@@ -18,6 +18,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 enum class TemperatureUnit { CELSIUS, FAHRENHEIT }
@@ -73,6 +74,17 @@ data class LauncherSettings(
     val weatherLocation: WeatherLocation = DEFAULT_LOCATION,
     val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     val weatherRefreshMinutes: Int = 30,
+    val screensaverWeather: Boolean = true,
+    /** Stops the TV's screensaver from starting while music plays, so a player in the background isn't closed. */
+    val screensaverMusicGuard: Boolean = false,
+    /** Writes a backup once a day on its own; the newest few automatic backups are kept. */
+    val autoBackup: Boolean = false,
+    /** Transport controls for whatever is playing, in the home screen's top bar. */
+    val showNowPlaying: Boolean = true,
+    /** Today's football scores for the big leagues, in the home screen's top bar. */
+    val showScores: Boolean = true,
+    /** Teams whose matches the score bar follows; empty means every match is shown. */
+    val favoriteTeams: Set<String> = DEFAULT_FAVORITE_TEAMS,
     val autoDetectInputs: Boolean = true,
     val hideDisconnectedInputs: Boolean = true,
     val inputOverrides: Map<String, InputOverride> = emptyMap(),
@@ -143,6 +155,12 @@ class SettingsStore(private val context: Context) {
         val longitude = doublePreferencesKey("weather_longitude")
         val temperatureUnit = stringPreferencesKey("temperature_unit")
         val weatherRefreshMinutes = intPreferencesKey("weather_refresh_minutes")
+        val screensaverWeather = booleanPreferencesKey("screensaver_weather")
+        val screensaverMusicGuard = booleanPreferencesKey("screensaver_music_guard")
+        val autoBackup = booleanPreferencesKey("auto_backup")
+        val showNowPlaying = booleanPreferencesKey("show_now_playing")
+        val showScores = booleanPreferencesKey("show_scores")
+        val favoriteTeams = stringSetPreferencesKey("favorite_teams")
         val autoDetectInputs = booleanPreferencesKey("auto_detect_inputs")
         val hideDisconnectedInputs = booleanPreferencesKey("hide_disconnected_inputs")
         val appOrder = stringPreferencesKey("app_order")
@@ -167,6 +185,19 @@ class SettingsStore(private val context: Context) {
         val pinLockedUntil = longPreferencesKey("pin_locked_until")
         const val INPUT_NAME_PREFIX = "input_name:"
         const val INPUT_LOGO_PREFIX = "input_logo:"
+
+        /** Every setting a backup carries, leaving out the transient PIN lockout counters. */
+        val backupKeys: List<Preferences.Key<*>> = listOf(
+            use24Hour, showSeconds, showGreeting, reduceMotion, adaptiveBackground, glassEffects, liquidGlass,
+            airplayReceiver, cardTheme, snowfall, hideTopBar, heroLogo, homeLayout, favoritesShelf, showClock,
+            showWeather, showAirPlay, showMemory, showInputs, showNotifications, showChromecast, showLastPlayed,
+            tmdbArtwork, focusOutline, homeKeyIntroSeen, launchAnimation, profileName, profileColor, showPlayUpdates,
+            locationName, latitude, longitude, temperatureUnit, weatherRefreshMinutes, screensaverWeather,
+            screensaverMusicGuard, autoBackup, showNowPlaying, showScores, favoriteTeams, autoDetectInputs, hideDisconnectedInputs, appOrder, hiddenApps, shownApps,
+            showSystemApps, showAddTile, autoCleanMemory, memoryThreshold, memoryExclusions, wallpaper,
+            wallpaperAnimated, userWallpapers, appOverrides, folders, rows, pinHash, pinSalt, pinKind, protectSettings,
+        )
+        val backupPrefixes: List<String> = listOf(INPUT_NAME_PREFIX, INPUT_LOGO_PREFIX)
     }
 
     val settings: Flow<LauncherSettings> = context.dataStore.data
@@ -229,6 +260,16 @@ class SettingsStore(private val context: Context) {
             temperatureUnit = TemperatureUnit.entries.firstOrNull { it.name == this[Keys.temperatureUnit] }
                 ?: defaults.temperatureUnit,
             weatherRefreshMinutes = this[Keys.weatherRefreshMinutes] ?: defaults.weatherRefreshMinutes,
+            screensaverWeather = this[Keys.screensaverWeather] ?: defaults.screensaverWeather,
+            screensaverMusicGuard = this[Keys.screensaverMusicGuard] ?: defaults.screensaverMusicGuard,
+            autoBackup = this[Keys.autoBackup] ?: defaults.autoBackup,
+            showNowPlaying = this[Keys.showNowPlaying] ?: defaults.showNowPlaying,
+            showScores = this[Keys.showScores] ?: defaults.showScores,
+            // Selections saved before basketball and volleyball existed could only hold football ids; a Beşiktaş-only
+            // choice from then grows into the full default (Beşiktaş football and basketball, Türkiye women's volleyball).
+            favoriteTeams = this[Keys.favoriteTeams]?.let { stored ->
+                if (stored == setOf(BESIKTAS_FOOTBALL_ID)) DEFAULT_FAVORITE_TEAMS else stored
+            } ?: defaults.favoriteTeams,
             autoDetectInputs = this[Keys.autoDetectInputs] ?: defaults.autoDetectInputs,
             hideDisconnectedInputs = this[Keys.hideDisconnectedInputs] ?: defaults.hideDisconnectedInputs,
             inputOverrides = overrides,
@@ -304,6 +345,12 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setTemperatureUnit(value: TemperatureUnit) = edit { it[Keys.temperatureUnit] = value.name }
     suspend fun setWeatherRefreshMinutes(value: Int) = edit { it[Keys.weatherRefreshMinutes] = value }
+    suspend fun setScreensaverWeather(value: Boolean) = edit { it[Keys.screensaverWeather] = value }
+    suspend fun setScreensaverMusicGuard(value: Boolean) = edit { it[Keys.screensaverMusicGuard] = value }
+    suspend fun setAutoBackup(value: Boolean) = edit { it[Keys.autoBackup] = value }
+    suspend fun setShowNowPlaying(value: Boolean) = edit { it[Keys.showNowPlaying] = value }
+    suspend fun setShowScores(value: Boolean) = edit { it[Keys.showScores] = value }
+    suspend fun setFavoriteTeams(value: Set<String>) = edit { it[Keys.favoriteTeams] = value }
     suspend fun setAutoDetectInputs(value: Boolean) = edit { it[Keys.autoDetectInputs] = value }
     suspend fun setHideDisconnectedInputs(value: Boolean) = edit { it[Keys.hideDisconnectedInputs] = value }
 
@@ -350,10 +397,15 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setProtectSettings(value: Boolean) = edit { it[Keys.protectSettings] = value }
 
-    suspend fun recordPinFailure(now: Long) = edit {
-        val failures = (it[Keys.pinFailures] ?: 0) + 1
-        it[Keys.pinFailures] = failures
-        it[Keys.pinLockedUntil] = now + PinHasher.lockoutMillisAfter(failures)
+    /** Records a wrong PIN and returns the new failure count (0 if it couldn't be saved). */
+    suspend fun recordPinFailure(now: Long): Int {
+        var failures = 0
+        edit {
+            failures = (it[Keys.pinFailures] ?: 0) + 1
+            it[Keys.pinFailures] = failures
+            it[Keys.pinLockedUntil] = now + PinHasher.lockoutMillisAfter(failures)
+        }
+        return failures
     }
 
     suspend fun clearPinFailures() = edit {
@@ -362,4 +414,40 @@ class SettingsStore(private val context: Context) {
     }
 
     suspend fun reset() = edit { it.clear() }
+
+    /**
+     * The user's settings as plain values for a backup file, keyed by their storage names. Only known keys are
+     * included, so a backup never carries anything else the app happened to store.
+     */
+    suspend fun backupEntries(): Map<String, Any> {
+        val prefs = try {
+            context.dataStore.data.first()
+        } catch (e: IOException) {
+            return emptyMap()
+        }
+        return prefs.asMap().entries
+            .filter { allowedBackupKey(it.key.name) }
+            .associate { it.key.name to it.value }
+    }
+
+    /** Replaces the settings with the backup's values; unknown keys and unsupported value types are skipped. */
+    suspend fun restoreEntries(entries: Map<String, Any>) {
+        edit { prefs ->
+            prefs.clear()
+            entries.forEach { (name, value) ->
+                if (!allowedBackupKey(name)) return@forEach
+                when (value) {
+                    is Boolean -> prefs[booleanPreferencesKey(name)] = value
+                    is Int -> prefs[intPreferencesKey(name)] = value
+                    is Long -> prefs[longPreferencesKey(name)] = value
+                    is Double -> prefs[doublePreferencesKey(name)] = value
+                    is String -> prefs[stringPreferencesKey(name)] = value
+                    is Set<*> -> prefs[stringSetPreferencesKey(name)] = value.filterIsInstance<String>().toSet()
+                }
+            }
+        }
+    }
+
+    private fun allowedBackupKey(name: String): Boolean =
+        Keys.backupKeys.any { it.name == name } || Keys.backupPrefixes.any { name.startsWith(it) }
 }

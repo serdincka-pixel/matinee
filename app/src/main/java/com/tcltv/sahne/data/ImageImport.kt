@@ -38,10 +38,16 @@ class ImageImport(private val context: Context) {
         val bitmap = decode(image.uri, maxSide) ?: return@withContext false
         val scaled = scaleDown(bitmap, maxSide)
         try {
-            FileOutputStream(target).use { out ->
+            val encoded = FileOutputStream(target).use { out ->
                 if (keepAlpha) scaled.compress(Bitmap.CompressFormat.PNG, 100, out) else scaled.compress(Bitmap.CompressFormat.JPEG, 92, out)
             }
-            true
+            // compress() reports failure by returning false instead of throwing; don't keep a half-written file.
+            if (!encoded) {
+                target.delete()
+                false
+            } else {
+                true
+            }
         } catch (e: java.io.IOException) {
             target.delete()
             false

@@ -262,7 +262,7 @@ fun HomeScreen(viewModel: LauncherViewModel, resumeTick: Int, editRequest: Int, 
                 }
 
                 if (settings.snowfall.isActive() && !LocalReduceMotion.current) SnowfallLayer()
-                TopBar(viewModel, onOpenSettings, Modifier.padding(start = SIDE.dp, end = SIDE.dp, top = 30.dp), canHide = true)
+                TopBar(viewModel, onOpenSettings, Modifier.padding(start = SIDE.dp, end = SIDE.dp, top = 30.dp), canHide = true, showNowPlaying = true)
 
                 if (current != null) {
                     Hero(

@@ -13,6 +13,7 @@ import com.tcltv.sahne.R
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import java.util.Locale
 
 enum class DeviceLogo(@DrawableRes val icon: Int, @StringRes val label: Int, private val keywords: List<String>) {
     SATELLITE(R.drawable.ic_antenna, R.string.logo_satellite, listOf("digiturk", "d-smart", "dsmart", "tivibu", "uydu", "satellite", "receiver", "stb", "set-top", "kablo")),
@@ -34,7 +35,8 @@ enum class DeviceLogo(@DrawableRes val icon: Int, @StringRes val label: Int, pri
         private val matchOrder = listOf(APPLE_TV, FIRE_TV, PLAYSTATION, XBOX, NINTENDO, SATELLITE, SOUNDBAR, TV_BOX, MAC, PC, CONSOLE)
 
         fun detect(name: String?): DeviceLogo? {
-            val normalized = name?.lowercase()?.trim().orEmpty()
+            // Locale.ROOT: under a Turkish locale an upper-case "I" would become "ı" and "NINTENDO" would never match.
+            val normalized = name?.lowercase(Locale.ROOT)?.trim().orEmpty()
             if (normalized.isEmpty()) return null
             return matchOrder.firstOrNull { logo ->
                 logo.keywords.any { keyword ->

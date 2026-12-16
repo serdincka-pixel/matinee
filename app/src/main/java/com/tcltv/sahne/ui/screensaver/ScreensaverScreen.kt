@@ -11,8 +11,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,14 +41,18 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.tcltv.sahne.data.AppLanguage
 import com.tcltv.sahne.data.BuiltinWallpaper
+import com.tcltv.sahne.data.CurrentWeather
 import com.tcltv.sahne.data.LauncherSettings
 import com.tcltv.sahne.data.ResolvedWallpaper
 import com.tcltv.sahne.data.SettingsStore
+import com.tcltv.sahne.data.TemperatureUnit
 import com.tcltv.sahne.data.UserImages
 import com.tcltv.sahne.data.WallpaperRenderer
 import com.tcltv.sahne.data.WallpaperResolver
+import com.tcltv.sahne.data.WeatherClient
 import com.tcltv.sahne.ui.DesignCanvas
 import com.tcltv.sahne.ui.Palette
+import com.tcltv.sahne.ui.TintedIcon
 import com.tcltv.sahne.ui.home.rememberNow
 import com.tcltv.sahne.ui.interStyle
 import java.time.format.DateTimeFormatter
@@ -95,14 +103,45 @@ private fun Clock(settings: LauncherSettings) {
     val time = now.format(DateTimeFormatter.ofPattern(if (settings.use24Hour) "HH:mm" else "h:mm", locale))
     val corner = CORNERS[now.minute % CORNERS.size]
     val shadow = Shadow(Color.Black.copy(alpha = 0.55f), blurRadius = 18f)
+    val weather = rememberScreensaverWeather(settings)
     Crossfade(corner, animationSpec = if (settings.reduceMotion) snap() else tween(CORNER_FADE_MS), label = "clockCorner") { alignment ->
         Box(Modifier.fillMaxSize().padding(horizontal = 56.dp, vertical = 44.dp)) {
             Column(Modifier.align(alignment), horizontalAlignment = if (alignment.isEnd()) Alignment.End else Alignment.Start) {
                 BasicText(time, style = interStyle(96.sp, 600, letterSpacing = (-3).sp).copy(shadow = shadow))
                 BasicText(now.format(datePattern), style = interStyle(20.sp, 500, Palette.TextSecondary).copy(shadow = shadow))
+                if (settings.screensaverWeather && weather != null) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TintedIcon(if (weather.isDay) weather.condition.dayIcon else weather.condition.nightIcon, 24.dp, Palette.TextPrimary)
+                        Spacer(Modifier.width(8.dp))
+                        val unit = if (weather.unit == TemperatureUnit.CELSIUS) "°" else "°F"
+                        BasicText("${weather.temperature}$unit", style = interStyle(26.sp, 600).copy(shadow = shadow))
+                    }
+                }
             }
         }
     }
+}
+
+/** The chosen city's current weather for the screensaver, refreshed on the weather interval; null until it arrives. */
+@Composable
+private fun rememberScreensaverWeather(settings: LauncherSettings): CurrentWeather? {
+    var weather by remember { mutableStateOf<CurrentWeather?>(null) }
+    val client = remember { WeatherClient() }
+    LaunchedEffect(settings.screensaverWeather, settings.weatherLocation, settings.temperatureUnit, settings.weatherRefreshMinutes) {
+        if (!settings.screensaverWeather) {
+            weather = null
+            return@LaunchedEffect
+        }
+        while (true) {
+            val fresh = runCatching { client.current(settings.weatherLocation, settings.temperatureUnit) }.getOrNull()
+            if (fresh != null) weather = fresh
+            // Try again in a minute when the network wasn't ready, otherwise on the chosen interval.
+            val minutes = if (fresh != null) settings.weatherRefreshMinutes.coerceAtLeast(1) else 1
+            delay(minutes * 60_000L)
+        }
+    }
+    return weather
 }
 
 private fun Alignment.isEnd() = this == Alignment.BottomEnd || this == Alignment.TopEnd

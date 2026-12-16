@@ -9,11 +9,16 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,9 +69,17 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tcltv.sahne.LauncherViewModel
 import com.tcltv.sahne.Notice
+import com.tcltv.sahne.ScoresUiState
 import com.tcltv.sahne.SpeedState
 import com.tcltv.sahne.R
 import com.tcltv.sahne.WeatherUiState
+import com.tcltv.sahne.data.MatchState
+import com.tcltv.sahne.data.SportKind
+import com.tcltv.sahne.data.SportsMatch
+import com.tcltv.sahne.data.forFavoriteTeams
+import com.tcltv.sahne.system.NowPlayingState
+import java.time.Instant
+import java.time.ZoneId
 import android.provider.Settings
 import com.tcltv.sahne.system.Connection
 import com.tcltv.sahne.system.ReceiverState
@@ -93,12 +106,17 @@ internal fun TopBar(
     entry: FocusRequester? = null,
     /** On the home screens the user may keep the bar out of sight until they move up to it. */
     canHide: Boolean = false,
+    /** Home screens show the media controls; settings keeps the bar to the clock, bell and profile. */
+    showNowPlaying: Boolean = false,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
+    val scores by viewModel.scores.collectAsStateWithLifecycle()
     var notificationsOpen by remember { mutableStateOf(false) }
     var profileOpen by remember { mutableStateOf(false) }
+    var scoresOpen by remember { mutableStateOf(false) }
     var hasFocus by remember { mutableStateOf(false) }
-    val shown = !(canHide && settings.hideTopBar) || hasFocus || notificationsOpen || profileOpen
+    val shown = !(canHide && settings.hideTopBar) || hasFocus || notificationsOpen || profileOpen || scoresOpen
     val barAlpha by animateFloatAsState(if (shown) 1f else 0f, if (LocalReduceMotion.current) snap() else tween(220), label = "topBar")
     // Hidden, the bar stays focusable: moving up to it brings it back, so Settings is always within reach.
     Box(modifier.fillMaxWidth().graphicsLayer { alpha = barAlpha }.onFocusChanged { hasFocus = it.hasFocus }) {
@@ -111,6 +129,22 @@ internal fun TopBar(
         ) {
             if (settings.showClock || settings.showWeather) {
                 ClockWeatherPill(viewModel, onOpenSettings)
+            }
+            if (showNowPlaying && settings.showNowPlaying && nowPlaying != null) {
+                Spacer(Modifier.width(8.dp))
+                NowPlayingPill(nowPlaying!!, viewModel)
+            }
+            val matches = (scores as? ScoresUiState.Ready)?.matches.orEmpty().forFavoriteTeams(settings.favoriteTeams)
+            if (settings.showScores && matches.isNotEmpty()) {
+                Spacer(Modifier.width(8.dp))
+                Box {
+                    ScoresPill(matches, open = scoresOpen) { scoresOpen = true }
+                    if (scoresOpen) {
+                        MenuPopup(onDismiss = { scoresOpen = false }) {
+                            ScoresPanel(matches)
+                        }
+                    }
+                }
             }
             Spacer(Modifier.weight(1f))
             if (settings.showNotifications) {
@@ -148,6 +182,168 @@ internal fun TopBar(
     }
 }
 
+/** Media controls for whatever is playing: previous, play/pause and next work without leaving the home screen. */
+@Composable
+private fun NowPlayingPill(state: NowPlayingState, viewModel: LauncherViewModel) {
+    Row(
+        Modifier.height(32.dp).glass(CircleShape, GlassStyle.Pill).padding(start = 4.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val art = state.art
+        if (art != null) {
+            Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(24.dp).clip(CircleShape))
+        } else {
+            Box(Modifier.size(24.dp).background(Color.White.copy(alpha = 0.12f), CircleShape), contentAlignment = Alignment.Center) {
+                TintedIcon(R.drawable.ic_device_speaker, 12.dp, Palette.TextPrimary)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.widthIn(max = 128.dp)) {
+            BasicText(state.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = interStyle(11.sp, 600))
+            BasicText(
+                state.subtitle ?: state.appLabel,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = interStyle(9.sp, 500, Palette.TextSecondary),
+            )
+        }
+        Spacer(Modifier.width(4.dp))
+        MediaButton(R.drawable.ic_skip_previous, stringResource(R.string.a11y_previous)) { viewModel.nowPlayingSkipPrevious() }
+        MediaButton(
+            if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_player_play_filled,
+            stringResource(if (state.isPlaying) R.string.a11y_pause else R.string.a11y_play),
+        ) { viewModel.nowPlayingTogglePlayPause() }
+        MediaButton(R.drawable.ic_skip_next, stringResource(R.string.a11y_next)) { viewModel.nowPlayingSkipNext() }
+    }
+}
+
+@Composable
+private fun MediaButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        Modifier
+            .size(26.dp)
+            .clip(CircleShape)
+            .background(if (focused) Color.White else Color.Transparent)
+            .onFocusChanged { focused = it.isFocused }
+            .semantics { contentDescription = label }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        TintedIcon(icon, 12.dp, if (focused) Palette.Background else Palette.TextPrimary)
+    }
+}
+
+/** The most relevant fixture of the day: a live one first, then the next kickoff, then a finished match. */
+@Composable
+private fun ScoresPill(matches: List<SportsMatch>, open: Boolean, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val live = matches.any { it.state == MatchState.LIVE }
+    val shown = matches.firstOrNull { it.state == MatchState.LIVE }
+        ?: matches.firstOrNull { it.state == MatchState.UPCOMING }
+        ?: matches.first()
+    val label = stringResource(R.string.setting_scores)
+    Row(
+        Modifier
+            .height(32.dp)
+            .glass(CircleShape, if (focused || open) GlassStyle.Lit else GlassStyle.Pill)
+            .onFocusChanged { focused = it.isFocused }
+            .semantics { contentDescription = label }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TintedIcon(sportIcon(shown.sport), 14.dp, if (live) LiveGreen else Palette.TextPrimary)
+        Spacer(Modifier.width(8.dp))
+        BasicText(shown.ticker, maxLines = 1, style = interStyle(11.5.sp, 600))
+        if (shown.state == MatchState.LIVE && shown.detail.isNotBlank()) {
+            Spacer(Modifier.width(6.dp))
+            BasicText(shown.detail, maxLines = 1, style = interStyle(10.5.sp, 700, LiveGreen))
+        }
+    }
+}
+
+@Composable
+private fun ScoresPanel(matches: List<SportsMatch>) {
+    val listState = rememberLazyListState()
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    Column(Modifier.width(380.dp)) {
+        BasicText(
+            stringResource(R.string.scores_title),
+            style = interStyle(16.sp, 700),
+            modifier = Modifier.padding(start = 10.dp, bottom = 8.dp),
+        )
+        LazyColumn(Modifier.heightIn(max = 340.dp), state = listState) {
+            itemsIndexed(matches.take(MAX_SCORES_SHOWN), key = { _, match -> match.id }) { index, match ->
+                ScoreRow(match, if (index == 0) Modifier.focusRequester(first) else Modifier)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScoreRow(match: SportsMatch, modifier: Modifier = Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (focused) Color.White.copy(alpha = 0.12f) else Color.Transparent)
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TintedIcon(sportIcon(match.sport), 10.dp, Palette.TextMuted)
+            Spacer(Modifier.width(4.dp))
+            BasicText(match.league, maxLines = 1, overflow = TextOverflow.Ellipsis, style = interStyle(10.sp, 500, Palette.TextMuted))
+        }
+        Spacer(Modifier.height(2.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(
+                "${match.home} - ${match.away}",
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = interStyle(13.sp, 600),
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(10.dp))
+            when (match.state) {
+                MatchState.LIVE -> Column(horizontalAlignment = Alignment.End) {
+                    BasicText("${match.homeScore ?: 0} - ${match.awayScore ?: 0}", style = interStyle(14.sp, 700))
+                    val detail = listOf(stringResource(R.string.scores_live), match.detail).filter { it.isNotBlank() }.joinToString(" · ")
+                    BasicText(detail, style = interStyle(10.sp, 700, LiveGreen))
+                }
+                MatchState.FINISHED -> Column(horizontalAlignment = Alignment.End) {
+                    BasicText("${match.homeScore ?: 0} - ${match.awayScore ?: 0}", style = interStyle(14.sp, 700))
+                    BasicText(stringResource(R.string.scores_full_time), style = interStyle(10.sp, 500, Palette.TextSecondary))
+                }
+                MatchState.UPCOMING -> BasicText(kickoffLabel(match.kickoffMillis), style = interStyle(11.sp, 600, Palette.TextSecondary))
+            }
+        }
+    }
+}
+
+@Composable
+private fun kickoffLabel(kickoffMillis: Long): String {
+    if (kickoffMillis <= 0L) return ""
+    val locale = Locale.getDefault()
+    val formatter = remember(locale) { DateTimeFormatter.ofPattern("d MMM, HH:mm", locale) }
+    return remember(kickoffMillis, formatter) {
+        formatter.format(Instant.ofEpochMilli(kickoffMillis).atZone(ZoneId.systemDefault()))
+    }
+}
+
+private fun sportIcon(sport: SportKind): Int = when (sport) {
+    SportKind.FOOTBALL -> R.drawable.ic_ball
+    SportKind.BASKETBALL -> R.drawable.ic_basketball
+    SportKind.VOLLEYBALL -> R.drawable.ic_volleyball
+}
+
+private val LiveGreen = Color(0xFF8FE3AD)
+private const val MAX_SCORES_SHOWN = 12
+
 @Composable
 private fun MenuPopup(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val offsetY = with(LocalDensity.current) { 42.dp.roundToPx() }
@@ -174,6 +370,7 @@ private fun ClockWeatherPill(viewModel: LauncherViewModel, onOpenSettings: () ->
         settings.showSeconds -> "h:mm:ss a"
         else -> "h:mm a"
     }
+    val timeFormatter = remember(timePattern, locale) { DateTimeFormatter.ofPattern(timePattern, locale) }
     val openSettings = stringResource(R.string.a11y_open_launcher_settings)
 
     Row(
@@ -187,7 +384,7 @@ private fun ClockWeatherPill(viewModel: LauncherViewModel, onOpenSettings: () ->
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (settings.showClock) {
-            BasicText(now.format(DateTimeFormatter.ofPattern(timePattern, locale)), style = interStyle(19.sp, 600, letterSpacing = (-0.3).sp))
+            BasicText(now.format(timeFormatter), style = interStyle(19.sp, 600, letterSpacing = (-0.3).sp))
             Spacer(Modifier.width(9.dp))
             BasicText(now.format(datePattern), style = interStyle(11.5.sp, 500, Palette.TextSecondary))
         }
