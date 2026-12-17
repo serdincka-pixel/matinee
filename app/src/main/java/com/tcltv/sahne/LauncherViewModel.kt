@@ -712,6 +712,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 homeKeyGuard.repairIfNeeded()
                 // The grant just arrived; start the screensaver helper if the user already turned it on.
                 ScreensaverGuard.sync(getApplication(), settings.value.screensaverMusicGuard)
+                // Android binds the freshly allowed notification listener a moment after the setting changes.
+                viewModelScope.launch {
+                    delay(ACCESS_SETTLE_MS)
+                    refreshNotificationAccess()
+                }
             }
             _adbSetup.value = when (result) {
                 LocalAdb.SetupResult.DONE -> AdbSetupState.Ready
@@ -951,11 +956,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Turns notification access on directly once Automatic ADB has granted the right to change secure settings, which
-     * also works on TVs without the settings screen for it; otherwise opens that screen.
+     * also works on TVs without the settings screen for it; otherwise opens that screen. Returns false when the TV has
+     * no such settings screen at all (some TCL models don't), so the caller can offer Automatic ADB instead of a dead end.
      */
-    fun requestNotificationAccess() {
-        if (!grantNotificationAccess()) openSystemSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+    fun requestNotificationAccess(): Boolean {
+        if (grantNotificationAccess()) {
+            refreshNotificationAccess()
+            return true
+        }
+        if (startSettingsScreen(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) {
+            _notificationAccess.value = hasNotificationAccess()
+            return true
+        }
         _notificationAccess.value = hasNotificationAccess()
+        return false
+    }
+
+    private fun refreshNotificationAccess() {
+        _notificationAccess.value = hasNotificationAccess()
+        watchNext.onAccessChanged()
+        nowPlayingController.refresh()
     }
 
     private fun grantNotificationAccess(): Boolean {
@@ -1466,6 +1486,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         // Not in the public SDK; the setting Android's notification access screen writes.
         const val ENABLED_NOTIFICATION_LISTENERS = "enabled_notification_listeners"
         const val CLOSE_SETTLE_MILLIS = 600L
+        const val ACCESS_SETTLE_MS = 400L
         const val SCORES_LIVE_REFRESH_MS = 60_000L
         const val SCORES_REFRESH_MS = 5 * 60_000L
         // The media controls show on home only while a session has something to control.

@@ -411,13 +411,16 @@ internal fun DefaultHomeRow(viewModel: LauncherViewModel, modifier: Modifier) {
 @Composable
 internal fun NotificationAccessRow(viewModel: LauncherViewModel) {
     val granted by viewModel.notificationAccess.collectAsStateWithLifecycle()
+    var setup by remember { mutableStateOf(false) }
     ValueRow(
         R.string.setting_notification_access,
         R.string.setting_notification_access_sub,
         stringResource(if (granted) R.string.switch_on else R.string.switch_off),
     ) {
-        viewModel.requestNotificationAccess()
+        // Some TVs (TCL among them) have no notification access screen at all; Automatic ADB can grant it instead.
+        if (!viewModel.requestNotificationAccess()) setup = true
     }
+    if (setup) AdbSetupDialog(viewModel) { setup = false }
 }
 
 /** Lets Continue watching show what apps such as HBO Max publish to the TV's Watch Next list. */

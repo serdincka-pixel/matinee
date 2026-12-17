@@ -45,6 +45,8 @@ class LocalAdb(context: Context) {
             // Android 13+ blocks accessibility for apps installed from an APK file until this is allowed.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add("appops set $pkg ACCESS_RESTRICTED_SETTINGS allow")
             add("cmd notification allow_listener $listener")
+            // Lets Continue watching also read the TV's shared Watch Next list without a permission dialog.
+            add("pm grant $pkg android.permission.READ_TV_LISTINGS")
         }
         // dadb reports a refused port and an unanswered prompt alike; only a plain connect tells them apart.
         if (!isListening()) return@withContext SetupResult.ADB_OFF

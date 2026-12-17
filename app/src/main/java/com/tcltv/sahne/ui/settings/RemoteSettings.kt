@@ -146,7 +146,7 @@ internal fun KeyEditorPage(viewModel: LauncherViewModel, keyCode: Int, firstRow:
 }
 
 @Composable
-private fun AdbSetupDialog(viewModel: LauncherViewModel, onDismiss: () -> Unit) {
+internal fun AdbSetupDialog(viewModel: LauncherViewModel, onDismiss: () -> Unit) {
     val state by viewModel.adbSetup.collectAsStateWithLifecycle()
     val connecting = state == AdbSetupState.Connecting
     SettingsDialog(stringResource(R.string.setting_auto_adb), onDismiss) {

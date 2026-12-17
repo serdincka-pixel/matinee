@@ -81,6 +81,7 @@ import com.tcltv.sahne.ui.glass
 import com.tcltv.sahne.ui.appCardFocus
 import com.tcltv.sahne.ui.interStyle
 import com.tcltv.sahne.ui.rememberFocusSheen
+import com.tcltv.sahne.ui.settings.AdbSetupDialog
 
 /**
  * What each app last played, newest first. The selected item opens into a wide card with its picture, title, progress
@@ -398,6 +399,7 @@ private fun heartPath(size: Size): Path = Path().apply {
 @Composable
 internal fun ContinueAccessHint(viewModel: LauncherViewModel, modifier: Modifier = Modifier, side: Dp = ROW_SIDE.dp) {
     var focused by remember { mutableStateOf(false) }
+    var setup by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(14.dp)
     val sheen = rememberFocusSheen(focused)
     val title = stringResource(R.string.continue_hint_title)
@@ -413,7 +415,10 @@ internal fun ContinueAccessHint(viewModel: LauncherViewModel, modifier: Modifier
                 .appCardFocus(sheen, shape, lightCard = false)
                 .onFocusChanged { focused = it.isFocused }
                 .semantics { contentDescription = "$title. $body" }
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { viewModel.requestNotificationAccess() },
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                    // Open the TV's notification access screen when it has one; TVs without it go straight to Automatic ADB.
+                    if (!viewModel.requestNotificationAccess()) setup = true
+                },
         ) {
             Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 18.dp)) {
                 BasicText(title, style = interStyle(14.sp, 700, Palette.TextPrimary))
@@ -421,6 +426,7 @@ internal fun ContinueAccessHint(viewModel: LauncherViewModel, modifier: Modifier
             }
         }
     }
+    if (setup) AdbSetupDialog(viewModel) { setup = false }
 }
 
 /** TMDB's wide picture first, then the app's own cover, then the app's banner on its accent colour. */
