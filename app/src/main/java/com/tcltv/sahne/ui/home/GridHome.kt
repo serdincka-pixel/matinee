@@ -84,11 +84,12 @@ import com.tcltv.sahne.ui.glass
 import com.tcltv.sahne.ui.interStyle
 import com.tcltv.sahne.ui.rememberFocusSheen
 
-private const val COLUMNS = 6
+private const val COLUMNS = 7
 private const val TILE_RADIUS = 14
 private const val GRID_SIDE = 48
 // Shared by the shelf's inner padding and the grid rows, so shelf tiles line up with the grid columns below.
 private const val ROW_INSET = 12
+private const val TILE_GAP = 12
 // Pushes the shelf to the lower part of the screen so the hero has room above it and the first grid row peeks below.
 private const val HERO_SPACE = 236
 
@@ -380,7 +381,7 @@ internal fun GridHome(
 /** Always [COLUMNS] equal slots, so a short last row keeps the same tile size as full rows. */
 @Composable
 private fun CellRow(cells: List<LaunchableApp?>, modifier: Modifier = Modifier, cell: @Composable (LaunchableApp?, Boolean) -> Unit) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TILE_GAP.dp)) {
         for (index in 0 until COLUMNS) {
             Box(Modifier.weight(1f)) {
                 if (index < cells.size) key(cells[index]?.packageName ?: "add") { cell(cells[index], index == cells.lastIndex) }
