@@ -260,8 +260,18 @@ private fun ScoresPill(matches: List<SportsMatch>, viewModel: LauncherViewModel,
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TintedIcon(sportIcon(shown.sport), 13.dp, sportAccent(shown.sport))
-        Spacer(Modifier.width(6.dp))
+        val accent = sportAccent(shown.sport)
+        Box(
+            Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(accent.copy(alpha = 0.28f))
+                .border(1.dp, accent.copy(alpha = 0.65f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            TintedIcon(sportIcon(shown.sport), 16.dp, accent)
+        }
+        Spacer(Modifier.width(7.dp))
         val homeLogo = shown.homeLogo
         val awayLogo = shown.awayLogo
         if (homeLogo != null) {
@@ -356,12 +366,13 @@ private fun ScoreCard(match: SportsMatch, viewModel: LauncherViewModel, modifier
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
-                    .size(22.dp)
+                    .size(26.dp)
                     .clip(CircleShape)
-                    .background(accent.copy(alpha = 0.18f)),
+                    .background(accent.copy(alpha = 0.24f))
+                    .border(1.dp, accent.copy(alpha = 0.55f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                TintedIcon(sportIcon(match.sport), 12.dp, accent)
+                TintedIcon(sportIcon(match.sport), 15.dp, accent)
             }
             Spacer(Modifier.width(8.dp))
             BasicText(
