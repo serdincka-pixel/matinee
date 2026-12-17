@@ -11,8 +11,13 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.Normalizer
 import java.time.Instant
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.zip.GZIPInputStream
 
 enum class SportKind { FOOTBALL, BASKETBALL, VOLLEYBALL }
 
@@ -21,9 +26,23 @@ enum class MatchState { LIVE, UPCOMING, FINISHED }
 const val BESIKTAS_FOOTBALL_ID = "1895"
 const val BESIKTAS_BASKETBALL_ID = "bball:besiktas"
 const val TURKEY_WOMEN_VOLLEYBALL_ID = "volley:8632"
+/** Pseudo team that follows every Turkish club's UEFA competition matches. */
+const val TURKISH_TEAMS_EUROPE_ID = "turks:europe"
 
-/** Team ids the scores follow until the user picks their own. Beşiktaş football and basketball, Türkiye women's volleyball. */
-val DEFAULT_FAVORITE_TEAMS: Set<String> = setOf(BESIKTAS_FOOTBALL_ID, BESIKTAS_BASKETBALL_ID, TURKEY_WOMEN_VOLLEYBALL_ID)
+/** Team ids the scores follow until the user picks their own: Beşiktaş football and basketball, Türkiye women's volleyball and Turkish clubs in Europe. */
+val DEFAULT_FAVORITE_TEAMS: Set<String> = setOf(
+    BESIKTAS_FOOTBALL_ID,
+    BESIKTAS_BASKETBALL_ID,
+    TURKEY_WOMEN_VOLLEYBALL_ID,
+    TURKISH_TEAMS_EUROPE_ID,
+)
+
+/** The defaults before Turkish clubs' European matches were added, migrated on read like the older single-team default. */
+val LEGACY_DEFAULT_FAVORITE_TEAMS: Set<String> = setOf(
+    BESIKTAS_FOOTBALL_ID,
+    BESIKTAS_BASKETBALL_ID,
+    TURKEY_WOMEN_VOLLEYBALL_ID,
+)
 
 /** One fixture from any supported sport, with its score when there is one. */
 data class SportsMatch(
@@ -44,6 +63,8 @@ data class SportsMatch(
     val kickoffMillis: Long,
     val homeLogo: String? = null,
     val awayLogo: String? = null,
+    /** A UEFA club match involving a Turkish team, followed without picking that club separately. */
+    val turkishEuropean: Boolean = false,
 ) {
     val hasScore: Boolean get() = homeScore != null && awayScore != null
 
@@ -60,18 +81,36 @@ data class LeagueTeams(val sport: SportKind, val league: String, val teams: List
 
 /** Without any followed teams every match is shown; otherwise only matches of the followed ones. */
 fun List<SportsMatch>.forFavoriteTeams(favorites: Set<String>): List<SportsMatch> =
-    if (favorites.isEmpty()) this else filter { it.homeId in favorites || it.awayId in favorites }
+    if (favorites.isEmpty()) this else filter {
+        it.homeId in favorites ||
+            it.awayId in favorites ||
+            (TURKISH_TEAMS_EUROPE_ID in favorites && it.turkishEuropean)
+    }
+
+/** Normalised club key, so Flashscore's "Caykur Rizespor" and ESPN's "Caykur Rizespor" or "Erzurumspor"/"Erzurum BB" match. */
+internal fun clubKey(name: String): String {
+    val latin = Normalizer.normalize(name, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+    val compact = latin.lowercase(Locale.ROOT).replace('ı', 'i').replace(Regex("[^a-z0-9]"), "")
+    val stripped = compact
+        .replace("caykur", "")
+        .replace("istanbul", "")
+        .replace("spor", "")
+        .replace("sfk", "")
+        .replace("fk", "")
+        .replace("bb", "")
+    return stripped.ifEmpty { compact }
+}
 
 /** Reads the scoreboard JSON the public ESPN site API returns for football. */
 internal object EspnScores {
 
-    fun parse(json: String, fallbackLeague: String): List<SportsMatch> {
+    fun parse(json: String, fallbackLeague: String, turkishTeamIds: Set<String> = emptySet()): List<SportsMatch> {
         val root = runCatching { JSONObject(json) }.getOrNull() ?: return emptyList()
         val league = root.optJSONArray("leagues")?.optJSONObject(0)?.optString("name")?.takeIf { it.isNotBlank() } ?: fallbackLeague
         val events = root.optJSONArray("events") ?: return emptyList()
         return (0 until events.length()).mapNotNull { index ->
             val event = events.optJSONObject(index) ?: return@mapNotNull null
-            parseEvent(event, league)
+            parseEvent(event, league, turkishTeamIds)
         }
     }
 
@@ -92,7 +131,7 @@ internal object EspnScores {
         return LeagueTeams(sport, leagueName, list)
     }
 
-    private fun parseEvent(event: JSONObject, league: String): SportsMatch? {
+    private fun parseEvent(event: JSONObject, league: String, turkishTeamIds: Set<String>): SportsMatch? {
         val id = event.optString("id").takeIf { it.isNotBlank() } ?: return null
         val competition = event.optJSONArray("competitions")?.optJSONObject(0)
         val status = event.optJSONObject("status") ?: competition?.optJSONObject("status")
@@ -135,23 +174,27 @@ internal object EspnScores {
             MatchState.FINISHED -> type?.optString("shortDetail")?.takeIf { it.isNotBlank() } ?: "FT"
             MatchState.UPCOMING -> ""
         }
+        val homeId = home.optJSONObject("team")?.optString("id")?.takeIf { it.isNotBlank() } ?: home.optString("id")
+        val awayId = away.optJSONObject("team")?.optString("id")?.takeIf { it.isNotBlank() } ?: away.optString("id")
+        val turkishEuropean = league.contains("UEFA", ignoreCase = true) && (homeId in turkishTeamIds || awayId in turkishTeamIds)
         return SportsMatch(
             id = id,
             sport = SportKind.FOOTBALL,
             league = league,
             home = homeName,
             away = awayName,
-            homeId = home.optJSONObject("team")?.optString("id")?.takeIf { it.isNotBlank() } ?: home.optString("id"),
-            awayId = away.optJSONObject("team")?.optString("id")?.takeIf { it.isNotBlank() } ?: away.optString("id"),
+            homeId = homeId,
+            awayId = awayId,
             homeAbbr = abbr(home) ?: homeName.take(3).uppercase(),
             awayAbbr = abbr(away) ?: awayName.take(3).uppercase(),
             homeScore = homeScore,
             awayScore = awayScore,
             state = state,
             detail = detail,
-            kickoffMillis = runCatching { Instant.parse(event.optString("date")).toEpochMilli() }.getOrDefault(0L),
+            kickoffMillis = runCatching { OffsetDateTime.parse(event.optString("date")).toInstant().toEpochMilli() }.getOrDefault(0L),
             homeLogo = logo(home),
             awayLogo = logo(away),
+            turkishEuropean = turkishEuropean,
         )
     }
 }
@@ -186,6 +229,8 @@ internal object FlashscoreScores {
             val kickoff = fields["AD"]?.toLongOrNull()?.times(1000L) ?: 0L
             when (sport) {
                 SportKind.BASKETBALL -> {
+                    // The followed side is Beşiktaş's men's team; women's fixtures (names ending in " W") are separate.
+                    if (home.endsWith(" W") || away.endsWith(" W") || league.contains("Women", ignoreCase = true)) continue
                     val homeIs = home.contains("besiktas", ignoreCase = true) || home.contains("beşiktaş", ignoreCase = true)
                     val awayIs = away.contains("besiktas", ignoreCase = true) || away.contains("beşiktaş", ignoreCase = true)
                     if (!homeIs && !awayIs) continue
@@ -239,6 +284,70 @@ internal object FlashscoreScores {
         return matches
     }
 
+    /** Reads Beşiktaş' Turkish Cup matches from the football day feed; [clubKeys] maps a club key to our team id. */
+    fun parseTurkishCup(text: String, clubKeys: Map<String, String>): List<SportsMatch> {
+        val matches = mutableListOf<SportsMatch>()
+        var league = ""
+        var pos = 0
+        while (pos < text.length) {
+            var end = text.indexOf('~', pos)
+            if (end < 0) end = text.length
+            if (text.startsWith("ZA÷", pos)) {
+                val stop = text.indexOf('¬', pos + 3).let { if (it in 0 until end) it else end }
+                league = text.substring(pos + 3, stop)
+            } else if (league.contains("Turkish Cup", ignoreCase = true)) {
+                parseTurkishCupBlock(text.substring(pos, end), league, clubKeys)?.let { matches += it }
+            }
+            pos = end + 1
+        }
+        return matches
+    }
+
+    private fun parseTurkishCupBlock(block: String, league: String, clubKeys: Map<String, String>): SportsMatch? {
+        if (!block.startsWith("AA÷")) return null
+        val fields = HashMap<String, String>()
+        for (item in block.split('¬')) {
+            val at = item.indexOf('÷')
+            if (at > 0) fields[item.substring(0, at)] = item.substring(at + 1)
+        }
+        val id = fields["AA"] ?: return null
+        val home = fields["AE"]?.trim().orEmpty()
+        val away = fields["AF"]?.trim().orEmpty()
+        if (home.isEmpty() || away.isEmpty()) return null
+        if (home.endsWith(" W") || away.endsWith(" W") || league.contains("Women", ignoreCase = true)) return null
+        val state = when (fields["AB"]) {
+            "2" -> MatchState.LIVE
+            "3" -> MatchState.FINISHED
+            else -> MatchState.UPCOMING
+        }
+        val homeScore = if (state != MatchState.UPCOMING) fields["AG"]?.toIntOrNull() else null
+        val awayScore = if (state != MatchState.UPCOMING) fields["AH"]?.toIntOrNull() else null
+        val homeIsBesiktas = isBesiktas(home)
+        val awayIsBesiktas = isBesiktas(away)
+        val homeId = if (homeIsBesiktas) BESIKTAS_FOOTBALL_ID else clubKeys[clubKey(home)] ?: "flash:fb:${slug(home)}"
+        val awayId = if (awayIsBesiktas) BESIKTAS_FOOTBALL_ID else clubKeys[clubKey(away)] ?: "flash:fb:${slug(away)}"
+        return SportsMatch(
+            id = "flash:fb:$id",
+            sport = SportKind.FOOTBALL,
+            league = if (league.contains("Qualification", ignoreCase = true)) "Türkiye Kupası - Eleme" else "Türkiye Kupası",
+            home = home,
+            away = away,
+            homeId = homeId,
+            awayId = awayId,
+            homeAbbr = if (homeIsBesiktas) "BJK" else fields["WM"]?.takeIf { it.isNotBlank() } ?: abbrev(home),
+            awayAbbr = if (awayIsBesiktas) "BJK" else fields["WN"]?.takeIf { it.isNotBlank() } ?: abbrev(away),
+            homeScore = homeScore,
+            awayScore = awayScore,
+            state = state,
+            detail = if (state == MatchState.FINISHED) "FT" else "",
+            kickoffMillis = fields["AD"]?.toLongOrNull()?.times(1000L) ?: 0L,
+            homeLogo = logoUrl(fields["OA"]),
+            awayLogo = logoUrl(fields["OB"]),
+        )
+    }
+
+    private fun isBesiktas(name: String): Boolean = clubKey(name).contains("besiktas")
+
     private fun logoUrl(file: String?): String? =
         file?.takeIf { it.isNotBlank() && it != "-" }?.let { FLASH_LOGO_BASE + it }
 
@@ -273,28 +382,46 @@ internal object FlashscoreScores {
 /** Fetches fixtures for football (ESPN), Beşiktaş basketball and Türkiye women's volleyball (Flashscore feeds). */
 class ScoresClient {
 
+    private data class TurkishTeams(val ids: Set<String>, val clubKeys: Map<String, String>)
+
     @Volatile
     private var flashTodayCache: List<SportsMatch>? = null
     private var flashTodayAt = 0L
     @Volatile
     private var flashScheduleCache: List<SportsMatch>? = null
     private var flashScheduleAt = 0L
+    @Volatile
+    private var turkishTeamsCache: TurkishTeams? = null
+    private var turkishTeamsAt = 0L
 
     suspend fun today(): List<SportsMatch> = withContext(Dispatchers.IO) {
+        val turkish = runCatching { fetchTurkishTeams() }.getOrNull() ?: TurkishTeams(emptySet(), emptyMap())
+        val today = LocalDate.now()
         coroutineScope {
-            val football = LEAGUES.map { (slug, name) ->
-                async {
-                    try {
-                        EspnScores.parse(readText("$ESPN_BASE$slug/scoreboard"), name)
-                    } catch (e: IOException) {
-                        emptyList()
-                    } catch (e: JSONException) {
-                        emptyList()
+            val football = SCORE_LEAGUES.flatMap { (slug, name) ->
+                // The default scoreboard only holds one matchday day; ask for a week around today so Beşiktaş's league fixture shows up.
+                val paths = if (slug == "tur.1") {
+                    (-1L..7L).map { offset ->
+                        "$slug/scoreboard?dates=${today.plusDays(offset).format(DateTimeFormatter.BASIC_ISO_DATE)}"
+                    }
+                } else {
+                    listOf("$slug/scoreboard")
+                }
+                paths.map { path ->
+                    async {
+                        try {
+                            val ids = if (slug.startsWith("uefa.")) turkish.ids else emptySet()
+                            EspnScores.parse(readText("$ESPN_BASE$path"), name, ids)
+                        } catch (e: IOException) {
+                            emptyList()
+                        } catch (e: JSONException) {
+                            emptyList()
+                        }
                     }
                 }
             }
-            val today = async { fetchFlashToday() }
-            val schedule = async { fetchFlashSchedule() }
+            val today = async { fetchFlashToday(turkish.clubKeys) }
+            val schedule = async { fetchFlashSchedule(turkish.clubKeys) }
             (football.awaitAll().flatten() + today.await() + schedule.await())
                 .distinctBy { it.id }
                 .sortedWith(MATCH_ORDER)
@@ -316,6 +443,7 @@ class ScoresClient {
                 }
             }.awaitAll().filter { it.teams.isNotEmpty() }
             football + listOf(
+                LeagueTeams(SportKind.FOOTBALL, "Türk Takımları", listOf(ScoreTeam(TURKISH_TEAMS_EUROPE_ID, "Avrupa Kupaları"))),
                 LeagueTeams(SportKind.BASKETBALL, "Basketbol", listOf(ScoreTeam(BESIKTAS_BASKETBALL_ID, "Beşiktaş Fuzul"))),
                 LeagueTeams(
                     SportKind.VOLLEYBALL,
@@ -326,22 +454,44 @@ class ScoresClient {
         }
     }
 
-    private suspend fun fetchFlashToday(): List<SportsMatch> {
+    /** Current Süper Lig clubs, used to spot Turkish teams' UEFA fixtures and map Turkish Cup team names. */
+    private suspend fun fetchTurkishTeams(): TurkishTeams {
+        val now = System.currentTimeMillis()
+        turkishTeamsCache?.let { if (now - turkishTeamsAt < TURKISH_TEAMS_TTL_MS) return it }
+        val teams = EspnScores.parseTeams(readText("${ESPN_BASE}tur.1/teams"), "Süper Lig").teams
+        val value = TurkishTeams(
+            ids = teams.mapTo(mutableSetOf()) { it.id },
+            clubKeys = teams.associate { clubKey(it.name) to it.id },
+        )
+        if (value.ids.isNotEmpty()) {
+            turkishTeamsCache = value
+            turkishTeamsAt = now
+        }
+        return value
+    }
+
+    private suspend fun fetchFlashToday(clubKeys: Map<String, String>): List<SportsMatch> {
         val now = System.currentTimeMillis()
         flashTodayCache?.let { if (now - flashTodayAt < FLASH_TODAY_TTL_MS) return it }
-        val matches = fetchFlash(offsets = listOf(0))
+        val matches = fetchFlash(offsets = listOf(0), clubKeys = clubKeys)
         flashTodayCache = matches
         flashTodayAt = now
         return matches
     }
 
     /** Recent results and the next few days' fixtures, so a followed team's card isn't empty between match days. */
-    private suspend fun fetchFlashSchedule(): List<SportsMatch> {
+    private suspend fun fetchFlashSchedule(clubKeys: Map<String, String>): List<SportsMatch> {
         val now = System.currentTimeMillis()
         flashScheduleCache?.let { if (now - flashScheduleAt < FLASH_SCHEDULE_TTL_MS) return it }
         val basketball = listOf(-1, 1, 2, 3, 4, 5)
         val volleyball = listOf(-1, 1, 2, 3)
-        val matches = fetchFlash(basketballOffsets = basketball, volleyballOffsets = volleyball)
+        val footballCup = listOf(-1, 1, 2, 3, 4, 5, 6, 7)
+        val matches = fetchFlash(
+            basketballOffsets = basketball,
+            volleyballOffsets = volleyball,
+            footballCupOffsets = footballCup,
+            clubKeys = clubKeys,
+        )
         flashScheduleCache = matches
         flashScheduleAt = now
         return matches
@@ -351,21 +501,34 @@ class ScoresClient {
         offsets: List<Int> = emptyList(),
         basketballOffsets: List<Int> = offsets,
         volleyballOffsets: List<Int> = offsets,
+        footballCupOffsets: List<Int> = offsets,
+        clubKeys: Map<String, String> = emptyMap(),
     ): List<SportsMatch> = coroutineScope {
         val jobs = buildList<Triple<Int, Int, SportKind>> {
             basketballOffsets.forEach { add(Triple(3, it, SportKind.BASKETBALL)) }
             volleyballOffsets.forEach { add(Triple(12, it, SportKind.VOLLEYBALL)) }
+            footballCupOffsets.forEach { add(Triple(1, it, SportKind.FOOTBALL)) }
         }
-        jobs.map { (sportId, offset, sport) ->
-            async {
-                val url = "$FLASH_BASE/f_${sportId}_${offset}_3_en_1"
-                runCatching {
-                    FlashscoreScores.parse(readText(url), sport)
+        val results = mutableListOf<List<SportsMatch>>()
+        // Two feeds at a time: the football day feeds are megabytes of text and the TV swaps if all of them load at once.
+        for (chunk in jobs.chunked(2)) {
+            results += chunk.map { (sportId, offset, sport) ->
+                async {
+                    val url = "$FLASH_BASE/f_${sportId}_${offset}_3_en_1"
+                    runCatching {
+                        val text = readText(url)
+                        if (sport == SportKind.FOOTBALL) {
+                            FlashscoreScores.parseTurkishCup(text, clubKeys)
+                        } else {
+                            FlashscoreScores.parse(text, sport)
+                        }
+                    }
+                        .onFailure { Log.w(TAG, "Flashscore $sportId/$offset failed: ${it.message}") }
+                        .getOrDefault(emptyList())
                 }
-                    .onFailure { Log.w(TAG, "Flashscore $sportId/$offset failed: ${it.message}") }
-                    .getOrDefault(emptyList())
-            }
-        }.awaitAll().flatten().distinctBy { it.id }
+            }.awaitAll()
+        }
+        results.flatten().distinctBy { it.id }
     }
 
     private fun readText(url: String): String {
@@ -373,7 +536,7 @@ class ScoresClient {
         try {
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
-            connection.setRequestProperty("Accept-Encoding", "identity")
+            connection.setRequestProperty("Accept-Encoding", "gzip")
             connection.setRequestProperty("Accept-Language", "tr-TR,tr;q=0.9,en;q=0.8")
             connection.setRequestProperty("User-Agent", BROWSER_UA)
             if (url.contains("flashscore")) {
@@ -385,7 +548,13 @@ class ScoresClient {
                 connection.setRequestProperty("Accept", "application/json")
             }
             if (connection.responseCode != HttpURLConnection.HTTP_OK) throw IOException("HTTP ${connection.responseCode}")
-            return connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val stream = connection.inputStream
+            val reader = if (connection.contentEncoding.equals("gzip", ignoreCase = true)) {
+                GZIPInputStream(stream).bufferedReader(Charsets.UTF_8)
+            } else {
+                stream.bufferedReader(Charsets.UTF_8)
+            }
+            return reader.use { it.readText() }
         } finally {
             connection.disconnect()
         }
@@ -409,6 +578,13 @@ class ScoresClient {
             "ger.1" to "Bundesliga",
             "fra.1" to "Ligue 1",
         )
+        val SCORE_LEAGUES = LEAGUES + listOf(
+            "uefa.europa.conf" to "UEFA Conference League",
+            "uefa.champions_qual" to "UEFA Champions League Qualifying",
+            "uefa.europa_qual" to "UEFA Europa League Qualifying",
+            "uefa.europa.conf_qual" to "UEFA Conference League Qualifying",
+        )
+        const val TURKISH_TEAMS_TTL_MS = 12 * 60 * 60_000L
         val MATCH_ORDER = compareBy<SportsMatch> { order(it.state) }
             .thenBy { if (it.state == MatchState.FINISHED) -it.kickoffMillis else it.kickoffMillis }
             .thenBy { it.league }

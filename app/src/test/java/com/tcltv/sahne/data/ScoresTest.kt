@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 
 class ScoresTest {
 
@@ -62,6 +63,7 @@ class ScoresTest {
         assertEquals(1, live.awayScore)
         assertEquals("63'", live.detail)
         assertEquals("GAL 2-1 FEN", live.ticker)
+        assertEquals(Instant.parse("2026-12-16T18:00:00Z").toEpochMilli(), live.kickoffMillis)
         assertEquals("432", live.homeId)
         assertEquals("436", live.awayId)
         assertEquals(SportKind.FOOTBALL, live.sport)
@@ -134,6 +136,7 @@ class ScoresTest {
             "AA\u00f7match2\u00acAD\u00f71797440400\u00acAB\u00f73\u00acAE\u00f7Real Madrid\u00acAF\u00f7Barcelona\u00acAG\u00f790\u00acAH\u00f788\u00ac",
             "ZA\u00f7TURKEY: Basketbol S\u00fcper Ligi\u00ac",
             "AA\u00f7match3\u00acAD\u00f71797520000\u00acAB\u00f71\u00acAE\u00f7Esenler Erokspor\u00acAF\u00f7Besiktas\u00acAG\u00f70\u00acAH\u00f70\u00acWM\u00f7ERO\u00acWN\u00f7BES\u00ac",
+            "AA\u00f7match4\u00acAD\u00f71797520000\u00acAB\u00f71\u00acAE\u00f7Melikgazi Kayseri W\u00acAF\u00f7Besiktas W\u00acAG\u00f70\u00acAH\u00f70\u00acWM\u00f7KAY\u00acWN\u00f7BES\u00ac",
         ).joinToString("~")
         val matches = FlashscoreScores.parse(feed, SportKind.BASKETBALL)
 
@@ -201,5 +204,74 @@ class ScoresTest {
         assertEquals(MatchState.UPCOMING, upcoming.state)
         assertFalse(upcoming.hasScore)
         assertTrue(TURKEY_WOMEN_VOLLEYBALL_ID in DEFAULT_FAVORITE_TEAMS)
+    }
+
+    @Test
+    fun turkishClubsInEuropeAreFollowedWithTheEuropeOption() {
+        val europeJson = """
+            {"leagues":[{"name":"UEFA Conference League"}],
+             "events":[{"id":"900","date":"2026-12-17T20:00Z",
+               "status":{"displayClock":"45'","type":{"state":"in","shortDetail":"45'"}},
+               "competitions":[{"competitors":[
+                 {"homeAway":"home","score":"1","team":{"id":"2290","displayName":"Red Star Belgrade","abbreviation":"RSB"}},
+                 {"homeAway":"away","score":"1","team":{"id":"997","displayName":"Trabzonspor","abbreviation":"TRAB"}}
+               ]}]}]}
+        """.trimIndent()
+        val match = EspnScores.parse(europeJson, "UEFA Conference League", setOf("997")).single()
+        assertTrue(match.turkishEuropean)
+        val europeFavorites = setOf(TURKISH_TEAMS_EUROPE_ID)
+        assertEquals(listOf(match), listOf(match).forFavoriteTeams(europeFavorites))
+        assertTrue(listOf(match).forFavoriteTeams(setOf(BESIKTAS_FOOTBALL_ID)).isEmpty())
+        assertTrue(TURKISH_TEAMS_EUROPE_ID in DEFAULT_FAVORITE_TEAMS)
+
+        val leagueJson = europeJson.replace("UEFA Conference League", "Turkish Super Lig")
+        val leagueMatch = EspnScores.parse(leagueJson, "Süper Lig", setOf("997")).single()
+        assertFalse(leagueMatch.turkishEuropean)
+        assertTrue(listOf(leagueMatch).forFavoriteTeams(europeFavorites).isEmpty())
+    }
+
+    @Test
+    fun turkishCupMatchesIncludeBesiktasAndMapClubIds() {
+        val feed = listOf(
+            "SA\u00f71\u00ac",
+            "ZA\u00f7TURKEY: Super Lig\u00acZEE\u00f7sl\u00ac",
+            "AA\u00f7league1\u00acAD\u00f71797613200\u00acAB\u00f71\u00acAE\u00f7Kasimpasa\u00acAF\u00f7Fenerbahce\u00ac",
+            "ZA\u00f7TURKEY: Turkish Cup - Qualification\u00acZEE\u00f7cup1\u00ac",
+            "AA\u00f7cup1\u00acAD\u00f71797939000\u00acAB\u00f71\u00acAE\u00f7Konyaspor\u00acAF\u00f7Umraniyespor\u00acWM\u00f7KON\u00acWN\u00f7UMR\u00ac",
+            "AA\u00f7cup2\u00acAD\u00f71797943900\u00acAB\u00f72\u00acAE\u00f7Besiktas\u00acAF\u00f7Galatasaray\u00acAG\u00f72\u00acAH\u00f71\u00acWM\u00f7BES\u00acWN\u00f7GAL\u00acOA\u00f7h.png\u00acOB\u00f7a.png\u00ac",
+        ).joinToString("~")
+        val keys = mapOf(clubKey("Konyaspor") to "7648", clubKey("Galatasaray") to "432")
+        val matches = FlashscoreScores.parseTurkishCup(feed, keys)
+        assertEquals(2, matches.size)
+
+        val cup = matches.first { it.home == "Besiktas" }
+        assertEquals(SportKind.FOOTBALL, cup.sport)
+        assertEquals("Türkiye Kupası - Eleme", cup.league)
+        assertEquals(BESIKTAS_FOOTBALL_ID, cup.homeId)
+        assertEquals("432", cup.awayId)
+        assertEquals(2, cup.homeScore)
+        assertEquals(1, cup.awayScore)
+        assertEquals(MatchState.LIVE, cup.state)
+        assertEquals("BJK 2-1 GAL", cup.ticker)
+        assertEquals("https://static.flashscore.com/res/image/data/h.png", cup.homeLogo)
+        assertEquals(listOf(cup), listOf(cup).forFavoriteTeams(setOf(BESIKTAS_FOOTBALL_ID)))
+
+        val other = matches.first { it.home == "Konyaspor" }
+        assertEquals("7648", other.homeId)
+        assertTrue(listOf(other).forFavoriteTeams(setOf(BESIKTAS_FOOTBALL_ID)).isEmpty())
+        assertFalse(other.homeId == BESIKTAS_FOOTBALL_ID)
+    }
+
+    @Test
+    fun clubKeysMatchSponsorAndSuffixVariants() {
+        assertEquals("besiktas", clubKey("Beşiktaş"))
+        assertEquals("rize", clubKey("Caykur Rizespor"))
+        assertEquals("rize", clubKey("Rizespor"))
+        assertEquals("erzurum", clubKey("Erzurum BB"))
+        assertEquals("erzurum", clubKey("Erzurumspor"))
+        assertEquals("basaksehir", clubKey("Istanbul Basaksehir"))
+        assertEquals("basaksehir", clubKey("Basaksehir"))
+        assertEquals("corum", clubKey("Çorum FK"))
+        assertEquals("corum", clubKey("Corum"))
     }
 }

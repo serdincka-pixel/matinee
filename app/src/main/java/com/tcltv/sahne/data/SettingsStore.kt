@@ -268,7 +268,7 @@ class SettingsStore(private val context: Context) {
             // Selections saved before basketball and volleyball existed could only hold football ids; a Beşiktaş-only
             // choice from then grows into the full default (Beşiktaş football and basketball, Türkiye women's volleyball).
             favoriteTeams = this[Keys.favoriteTeams]?.let { stored ->
-                if (stored == setOf(BESIKTAS_FOOTBALL_ID)) DEFAULT_FAVORITE_TEAMS else stored
+                if (stored == setOf(BESIKTAS_FOOTBALL_ID) || stored == LEGACY_DEFAULT_FAVORITE_TEAMS) DEFAULT_FAVORITE_TEAMS else stored
             } ?: defaults.favoriteTeams,
             autoDetectInputs = this[Keys.autoDetectInputs] ?: defaults.autoDetectInputs,
             hideDisconnectedInputs = this[Keys.hideDisconnectedInputs] ?: defaults.hideDisconnectedInputs,
