@@ -180,7 +180,7 @@ internal fun TopBar(
             }
             // Scores live on their own row under the bar so the sport badge and live score have room.
             if (settings.showScores && matches.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -188,7 +188,7 @@ internal fun TopBar(
                     Box {
                         ScoresPill(matches, viewModel, open = scoresOpen) { scoresOpen = true }
                         if (scoresOpen) {
-                            MenuPopup(onDismiss = { scoresOpen = false }, alignment = Alignment.TopStart, offsetY = 50.dp) {
+                            MenuPopup(onDismiss = { scoresOpen = false }, alignment = Alignment.TopStart, offsetY = 66.dp) {
                                 ScoresPanel(matches, viewModel)
                             }
                         }
@@ -260,61 +260,93 @@ private fun ScoresPill(matches: List<SportsMatch>, viewModel: LauncherViewModel,
         ?: matches.firstOrNull { it.state == MatchState.UPCOMING }
         ?: matches.first()
     val label = stringResource(R.string.setting_scores)
+    val shape = RoundedCornerShape(26.dp)
     Row(
         Modifier
-            .height(32.dp)
-            .glass(CircleShape, if (focused || open) GlassStyle.Lit else GlassStyle.Pill)
+            .height(52.dp)
+            .then(
+                Modifier.glass(
+                    shape,
+                    if (focused || open) GlassStyle.Lit else ScorePillStyle,
+                ),
+            )
             .onFocusChanged { focused = it.isFocused }
             .semantics { contentDescription = label }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SportBadge(shown.sport, 26.dp)
-        Spacer(Modifier.width(7.dp))
-        LeagueBadge(shown.leagueLogo, viewModel, 24.dp)
-        Spacer(Modifier.width(7.dp))
+        SportBadge(shown.sport, 34.dp)
+        Spacer(Modifier.width(8.dp))
+        LeagueBadge(shown.leagueLogo, viewModel, 28.dp)
+        Spacer(Modifier.width(9.dp))
         val homeLogo = shown.homeLogo
         val awayLogo = shown.awayLogo
         if (homeLogo != null) {
-            TeamCrest(homeLogo, shown.homeAbbr, 18.dp, viewModel, badgeSize = 6.sp)
-            Spacer(Modifier.width(7.dp))
+            TeamCrest(homeLogo, shown.homeAbbr, 24.dp, viewModel, badgeSize = 7.sp)
+            Spacer(Modifier.width(8.dp))
         }
         if (live) {
-            Box(Modifier.size(5.dp).background(LiveGreen, CircleShape))
-            Spacer(Modifier.width(5.dp))
+            Box(Modifier.size(6.dp).background(LiveGreen, CircleShape))
+            Spacer(Modifier.width(6.dp))
         }
-        BasicText(shown.ticker, maxLines = 1, style = interStyle(11.5.sp, 700))
+        BasicText(shown.ticker, maxLines = 1, style = interStyle(14.sp, 750))
         if (awayLogo != null) {
-            Spacer(Modifier.width(7.dp))
-            TeamCrest(awayLogo, shown.awayAbbr, 18.dp, viewModel, badgeSize = 6.sp)
+            Spacer(Modifier.width(8.dp))
+            TeamCrest(awayLogo, shown.awayAbbr, 24.dp, viewModel, badgeSize = 7.sp)
         }
         when (shown.state) {
             MatchState.LIVE -> {
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(9.dp))
+                PillDivider()
+                Spacer(Modifier.width(9.dp))
                 val liveText = shown.detail.ifBlank { stringResource(R.string.scores_live) }
-                BasicText(liveText, maxLines = 1, style = interStyle(10.5.sp, 700, LiveGreen))
+                BasicText(liveText, maxLines = 1, style = interStyle(12.sp, 750, LiveGreen))
             }
             MatchState.UPCOMING -> {
                 val time = kickoffLabel(shown.kickoffMillis)
                 if (time.isNotBlank()) {
-                    Spacer(Modifier.width(7.dp))
-                    BasicText(time, maxLines = 1, style = interStyle(10.5.sp, 600, Color.White.copy(alpha = 0.72f)))
+                    Spacer(Modifier.width(9.dp))
+                    PillDivider()
+                    Spacer(Modifier.width(9.dp))
+                    BasicText(time, maxLines = 1, style = interStyle(11.5.sp, 650, Color.White.copy(alpha = 0.84f)))
                 }
             }
             MatchState.FINISHED -> Unit
         }
         if (shown.broadcasters.isNotEmpty()) {
-            Spacer(Modifier.width(7.dp))
-            TintedIcon(R.drawable.ic_device_tv, 11.dp, Color.White.copy(alpha = 0.68f))
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(9.dp))
+            PillDivider()
+            Spacer(Modifier.width(9.dp))
+            TintedIcon(R.drawable.ic_device_tv, 14.dp, Color.White.copy(alpha = 0.78f))
+            Spacer(Modifier.width(5.dp))
             BasicText(
                 shown.broadcasters.joinToString(" · "),
                 maxLines = 1,
-                style = interStyle(10.5.sp, 600, Color.White.copy(alpha = 0.74f)),
+                style = interStyle(11.5.sp, 650, Color.White.copy(alpha = 0.84f)),
             )
         }
     }
+}
+
+private val ScorePillStyle = GlassStyle(
+    backdrop = 1f,
+    veilTop = 0.30f,
+    veilBottom = 0.14f,
+    sheen = 0.24f,
+    rim = 0.78f,
+    shadow = 0.34f,
+    refraction = 1f,
+)
+
+@Composable
+private fun PillDivider() {
+    Box(
+        Modifier
+            .width(1.dp)
+            .height(20.dp)
+            .background(Color.White.copy(alpha = 0.16f)),
+    )
 }
 
 /** Today's fixtures in a frosted panel: each match is a card with both teams' crests, names and scores. */
@@ -608,7 +640,7 @@ private fun sportGradient(sport: SportKind): Brush = Brush.linearGradient(sportC
 private val LiveGreen = Color(0xFF8FE3AD)
 private const val MAX_SCORES_SHOWN = 12
 private const val PANEL_WIDTH = 448
-private const val PANEL_MAX_HEIGHT = 384
+private const val PANEL_MAX_HEIGHT = 340
 
 @Composable
 private fun MenuPopup(
