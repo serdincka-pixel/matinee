@@ -176,8 +176,8 @@
     <!-- About -->
     <string name="setting_version">Version</string>
     <string name="setting_default_home">Standard-Startbildschirm</string>
-    <string name="setting_default_home_sub">SerTV beim Drücken der Home-Taste öffnen</string>
-    <string name="note_home_settings_missing">Dieser Fernseher hat keine Auswahl für die Start-App. Drücke einmal die Home-Taste und wähle SerTV, wenn du gefragt wirst.</string>
+    <string name="setting_default_home_sub">SE TV beim Drücken der Home-Taste öffnen</string>
+    <string name="note_home_settings_missing">Dieser Fernseher hat keine Auswahl für die Start-App. Drücke einmal die Home-Taste und wähle SE TV, wenn du gefragt wirst.</string>
     <string name="setting_reset">Launcher-Einstellungen zurücksetzen</string>
     <string name="reset_action">Zurücksetzen</string>
     <string name="reset_confirm">Zum Bestätigen erneut drücken</string>
@@ -209,8 +209,8 @@
     <string name="setting_show_system_apps">System-Apps anzeigen</string>
     <string name="setting_show_system_apps_sub">Integrierte Komponenten des TV-Herstellers; standardmäßig ausgeblendet</string>
 
-    <string name="setting_default_home_sub_set">SerTV öffnet sich beim Drücken der Home-Taste</string>
-    <string name="default_home_self">SerTV</string>
+    <string name="setting_default_home_sub_set">SE TV öffnet sich beim Drücken der Home-Taste</string>
+    <string name="default_home_self">SE TV</string>
     <string name="default_home_other">Anderer Launcher</string>
 
     <!-- Last played -->
@@ -233,13 +233,13 @@
     <string name="setting_notification_access">Benachrichtigungszugriff</string>
     <string name="setting_notification_access_sub">Liest nur Infos zur Medienwiedergabe und Update-Benachrichtigungen des Play Store. Nichts verlässt den Fernseher.</string>
 
-    <string name="home_key_service_label">SerTV Home-Taste</string>
-    <string name="home_key_service_description">Behält SerTV als Startbildschirm: Die Home-Taste der Fernbedienung öffnet SerTV, ebenso wenn der eingebaute Startbildschirm des Fernsehers erscheint. Außerdem führt es die Aktionen aus, die du in den SerTV-Einstellungen Tasten zuweist. SerTV liest nie, was auf dem Bildschirm ist.</string>
-    <string name="setting_home_key">Home-Taste öffnet SerTV</string>
+    <string name="home_key_service_label">SE TV Home-Taste</string>
+    <string name="home_key_service_description">Behält SE TV als Startbildschirm: Die Home-Taste der Fernbedienung öffnet SE TV, ebenso wenn der eingebaute Startbildschirm des Fernsehers erscheint. Außerdem führt es die Aktionen aus, die du in den SE TV-Einstellungen Tasten zuweist. SE TV liest nie, was auf dem Bildschirm ist.</string>
+    <string name="setting_home_key">Home-Taste öffnet SE TV</string>
     <string name="setting_home_key_sub">Verwendet eine Bedienungshilfen-Berechtigung, die nur die Home-Taste, die von dir belegten Tasten und das Öffnen des integrierten Startbildschirms sieht. Bildschirminhalte werden nicht gelesen.</string>
 
     <string name="setting_wifi_name">Wi‑Fi-Netzwerknamen anzeigen</string>
-    <string name="setting_wifi_name_sub">Android gibt den Netzwerknamen nur an Apps mit Standortberechtigung weiter. SerTV nutzt sie für nichts anderes.</string>
+    <string name="setting_wifi_name_sub">Android gibt den Netzwerknamen nur an Apps mit Standortberechtigung weiter. SE TV nutzt sie für nichts anderes.</string>
     <string name="network_details_offline">Nicht verbunden</string>
     <string name="network_details_no_internet">Kein Internet</string>
     <string name="network_details_ethernet">Kabelverbindung</string>
@@ -280,22 +280,22 @@
     <string name="hours_ago">vor %1$d Std.</string>
     <string name="days_ago">vor %1$d Tagen</string>
     <string name="cancel">Abbrechen</string>
-    <string name="home_key_disclosure_title">Soll die Home-Taste SerTV öffnen?</string>
-    <string name="home_key_disclosure_body">Manche Fernseher reservieren die Home-Taste für ihren eingebauten Launcher und holen dessen Startbildschirm nach einem Neustart zurück. Damit sich stattdessen SerTV öffnet und die Aktionen laufen, die du Tasten zuweist, nutzt SerTV eine Android-Bedienungshilfen-Berechtigung.\n\nEs sieht Tastendrücke nur, um auf die Home-Taste und die von dir belegten Tasten zu reagieren; alle anderen Tasten gehen unverändert durch. Es sieht auch, wann sich der eingebaute Startbildschirm öffnet. Es liest weder den Bildschirminhalt noch deine Eingaben oder andere Apps, und nichts wird gespeichert oder gesendet.</string>
-    <string name="home_key_disclosure_steps">Wähle auf dem nächsten Bildschirm „SerTV-Home-Taste“ und schalte sie ein. Du kannst sie dort jederzeit ausschalten.</string>
-    <string name="home_key_disclosure_direct">SerTV schaltet sie sofort ein. Du kannst sie hier jederzeit ausschalten.</string>
-    <string name="home_key_intro_steps">Wähle auf dem nächsten Bildschirm „SerTV-Home-Taste“ und schalte sie ein. Du kannst sie dort jederzeit ausschalten. Oder überspringe es vorerst: Es ist immer unter Einstellungen → Bluetooth und Fernbedienung.</string>
-    <string name="home_key_intro_direct">SerTV schaltet sie sofort ein, und du kannst sie jederzeit ausschalten. Oder überspringe es vorerst: Es ist immer unter Einstellungen → Bluetooth und Fernbedienung.</string>
+    <string name="home_key_disclosure_title">Soll die Home-Taste SE TV öffnen?</string>
+    <string name="home_key_disclosure_body">Manche Fernseher reservieren die Home-Taste für ihren eingebauten Launcher und holen dessen Startbildschirm nach einem Neustart zurück. Damit sich stattdessen SE TV öffnet und die Aktionen laufen, die du Tasten zuweist, nutzt SE TV eine Android-Bedienungshilfen-Berechtigung.\n\nEs sieht Tastendrücke nur, um auf die Home-Taste und die von dir belegten Tasten zu reagieren; alle anderen Tasten gehen unverändert durch. Es sieht auch, wann sich der eingebaute Startbildschirm öffnet. Es liest weder den Bildschirminhalt noch deine Eingaben oder andere Apps, und nichts wird gespeichert oder gesendet.</string>
+    <string name="home_key_disclosure_steps">Wähle auf dem nächsten Bildschirm „SE TV-Home-Taste“ und schalte sie ein. Du kannst sie dort jederzeit ausschalten.</string>
+    <string name="home_key_disclosure_direct">SE TV schaltet sie sofort ein. Du kannst sie hier jederzeit ausschalten.</string>
+    <string name="home_key_intro_steps">Wähle auf dem nächsten Bildschirm „SE TV-Home-Taste“ und schalte sie ein. Du kannst sie dort jederzeit ausschalten. Oder überspringe es vorerst: Es ist immer unter Einstellungen → Bluetooth und Fernbedienung.</string>
+    <string name="home_key_intro_direct">SE TV schaltet sie sofort ein, und du kannst sie jederzeit ausschalten. Oder überspringe es vorerst: Es ist immer unter Einstellungen → Bluetooth und Fernbedienung.</string>
     <string name="home_key_disclosure_accept">Zustimmen und weiter</string>
-    <string name="home_key_restricted_title">Installiere SerTV zuerst über Google Play</string>
-    <string name="home_key_restricted_body">Dieser Fernseher erlaubt aus einer APK-Datei installierten Apps keine Bedienungshilfen-Berechtigungen, daher schaltet sich der Schalter wieder aus.\n\nRichte unter Einstellungen → Bluetooth und Fernbedienung automatisches ADB ein oder deinstalliere SerTV und installiere es aus Google Play; schalte dies danach wieder ein.</string>
+    <string name="home_key_restricted_title">Installiere SE TV zuerst über Google Play</string>
+    <string name="home_key_restricted_body">Dieser Fernseher erlaubt aus einer APK-Datei installierten Apps keine Bedienungshilfen-Berechtigungen, daher schaltet sich der Schalter wieder aus.\n\nRichte unter Einstellungen → Bluetooth und Fernbedienung automatisches ADB ein oder deinstalliere SE TV und installiere es aus Google Play; schalte dies danach wieder ein.</string>
     <string name="home_key_restricted_try">Trotzdem versuchen</string>
 
     <!-- Notifications -->
     <string name="notifications_title">Benachrichtigungen</string>
     <string name="notifications_clear_all">Alle löschen</string>
     <string name="notifications_empty">Du bist auf dem neuesten Stand.</string>
-    <string name="notifications_access_needed">Play Store-Updates erscheinen hier, sobald SerTV Benachrichtigungszugriff hat.</string>
+    <string name="notifications_access_needed">Play Store-Updates erscheinen hier, sobald SE TV Benachrichtigungszugriff hat.</string>
     <string name="notice_play_source">Play Store</string>
     <string name="notice_new_device">Neues Gerät: %1$s</string>
     <string name="notice_new_device_sub">Verbunden mit %1$s</string>
@@ -312,7 +312,7 @@
     <string name="setting_notifications_sub">App-Updates, neue Geräte und RAM-Warnungen</string>
     <string name="setting_play_updates">Play Store-Updates</string>
     <string name="setting_play_updates_sub_ok">Zeigt die Update-Benachrichtigungen des Play Store</string>
-    <string name="setting_play_updates_sub_missing">Benötigt Benachrichtigungszugriff für SerTV</string>
+    <string name="setting_play_updates_sub_missing">Benötigt Benachrichtigungszugriff für SE TV</string>
 
     <string name="switch_on">An</string>
     <string name="switch_off">Aus</string>
@@ -338,7 +338,7 @@
     <string name="setting_locked_apps">Gesperrte Apps</string>
     <string name="note_locked_apps">Gesperrte Apps fragen bei jedem Öffnen nach der PIN.</string>
     <string name="note_locked_needs_pin">Lege zuerst eine PIN fest. Gesperrte Apps fragen bei jedem Öffnen danach.</string>
-    <string name="note_pin_forgot">PIN vergessen? Lösche die SerTV-Daten in den App-Einstellungen des Fernsehers, um neu zu beginnen.</string>
+    <string name="note_pin_forgot">PIN vergessen? Lösche die SE TV-Daten in den App-Einstellungen des Fernsehers, um neu zu beginnen.</string>
     <string name="menu_open">Öffnen</string>
     <string name="menu_move">Verschieben</string>
     <string name="menu_rename">Umbenennen</string>
@@ -412,17 +412,17 @@
     <string name="menu_reset_name">Eigenen Namen der App verwenden</string>
     <string name="home_key_stopped">Angehalten</string>
     <string name="home_key_stopped_title">Der Dienst für die Home-Taste wurde angehalten</string>
-    <string name="home_key_stopped_body">Der Schalter ist noch an, aber Android hat den Dienst angehalten und startet ihn nicht selbst neu.\n\nÖffne im nächsten Bildschirm „SerTV Home-Taste“, schalte sie aus und wieder ein.</string>
+    <string name="home_key_stopped_body">Der Schalter ist noch an, aber Android hat den Dienst angehalten und startet ihn nicht selbst neu.\n\nÖffne im nächsten Bildschirm „SE TV Home-Taste“, schalte sie aus und wieder ein.</string>
     <string name="home_key_stopped_open">Bedienungshilfen öffnen</string>
     <string name="home_key_off_title">Die Home-Taste wurde ausgeschaltet</string>
-    <string name="home_key_off_body">Der Fernseher hat „SerTV Home-Taste“ ausgeschaltet, deshalb öffnet die Home-Taste wieder den eingebauten Startbildschirm. Manche Fernseher tun das, wenn sie im Standby Apps schließen.\n\nÖffne im nächsten Bildschirm „SerTV Home-Taste“ und schalte sie wieder ein. Wenn du sie selbst ausgeschaltet hast, wähle Abbrechen, dann fragt SerTV nicht mehr.</string>
-    <string name="notice_self_update">SerTV %1$s ist verfügbar</string>
+    <string name="home_key_off_body">Der Fernseher hat „SE TV Home-Taste“ ausgeschaltet, deshalb öffnet die Home-Taste wieder den eingebauten Startbildschirm. Manche Fernseher tun das, wenn sie im Standby Apps schließen.\n\nÖffne im nächsten Bildschirm „SE TV Home-Taste“ und schalte sie wieder ein. Wenn du sie selbst ausgeschaltet hast, wähle Abbrechen, dann fragt SE TV nicht mehr.</string>
+    <string name="notice_self_update">SE TV %1$s ist verfügbar</string>
     <string name="notice_self_update_sub">Von GitHub · Installation in einem Schritt</string>
     <string name="notice_self_update_downloading">Wird geladen … %1$d %%</string>
     <string name="notice_self_update_confirming">Bestätige das Update auf dem Bildschirm, der sich öffnet. Wähle es erneut, wenn sich nichts geöffnet hat</string>
     <string name="notice_self_update_failed">Das Update konnte nicht installiert werden</string>
     <string name="setting_updates">Updates</string>
-    <string name="setting_updates_sub">SerTV sucht alle paar Stunden auf GitHub nach neuen Versionen und zeigt sie unter der Glocke. Auswählen, um jetzt zu prüfen.</string>
+    <string name="setting_updates_sub">SE TV sucht alle paar Stunden auf GitHub nach neuen Versionen und zeigt sie unter der Glocke. Auswählen, um jetzt zu prüfen.</string>
     <string name="updates_check">Jetzt prüfen</string>
     <string name="updates_checking">Wird geprüft…</string>
     <string name="updates_up_to_date">Aktuell</string>
@@ -434,9 +434,9 @@
     <string name="notice_play_updates_sub">Ausstehende Updates im Play Store ansehen</string>
     <string name="close">Schließen</string>
     <string name="setting_auto_adb">Automatisches ADB</string>
-    <string name="setting_auto_adb_sub">SerTV erteilt sich seine Berechtigungen und schaltet die Home-Taste wieder ein, wenn der Fernseher sie abschaltet</string>
-    <string name="adb_body">SerTV verbindet sich einmal mit dem Debugging-Port dieses Fernsehers, um sich Berechtigungen zu geben, die Android nur auf diesem Weg erteilt: sichere Einstellungen ändern, damit es die Home-Taste selbst wieder einschalten kann, und Benachrichtigungszugriff. Alles bleibt auf dem Fernseher.\n\n1. Schalte in den Entwickleroptionen des Fernsehers USB-Debugging und Netzwerk-(ADB-)Debugging ein.\n2. Wähle Verbinden. Wenn der Fernseher fragt, setze „Immer zulassen“ und wähle Zulassen.</string>
-    <string name="adb_ready_body">Automatisches ADB ist eingerichtet. SerTV schaltet die Home-Taste von selbst wieder ein, wann immer der Fernseher sie abschaltet.\n\nDie Berechtigungen bleiben, auch wenn du das Netzwerk-Debugging wieder ausschaltest, aber der normale kurze Druck einer Taste und Bildschirm ausschalten brauchen es eingeschaltet.</string>
+    <string name="setting_auto_adb_sub">SE TV erteilt sich seine Berechtigungen und schaltet die Home-Taste wieder ein, wenn der Fernseher sie abschaltet</string>
+    <string name="adb_body">SE TV verbindet sich einmal mit dem Debugging-Port dieses Fernsehers, um sich Berechtigungen zu geben, die Android nur auf diesem Weg erteilt: sichere Einstellungen ändern, damit es die Home-Taste selbst wieder einschalten kann, und Benachrichtigungszugriff. Alles bleibt auf dem Fernseher.\n\n1. Schalte in den Entwickleroptionen des Fernsehers USB-Debugging und Netzwerk-(ADB-)Debugging ein.\n2. Wähle Verbinden. Wenn der Fernseher fragt, setze „Immer zulassen“ und wähle Zulassen.</string>
+    <string name="adb_ready_body">Automatisches ADB ist eingerichtet. SE TV schaltet die Home-Taste von selbst wieder ein, wann immer der Fernseher sie abschaltet.\n\nDie Berechtigungen bleiben, auch wenn du das Netzwerk-Debugging wieder ausschaltest, aber der normale kurze Druck einer Taste und Bildschirm ausschalten brauchen es eingeschaltet.</string>
     <string name="adb_connect">Verbinden</string>
     <string name="adb_connecting_short">Warten…</string>
     <string name="adb_connecting">Warte auf den Fernseher. Wähle in der angezeigten Abfrage Zulassen.</string>
@@ -453,16 +453,16 @@
     <string name="press_double">Doppelt drücken</string>
     <string name="action_normal">Normal</string>
     <string name="action_nothing">Nichts tun</string>
-    <string name="action_matinee_home">SerTV-Startseite</string>
-    <string name="action_matinee_settings">SerTV-Einstellungen</string>
+    <string name="action_matinee_home">SE TV-Startseite</string>
+    <string name="action_matinee_settings">SE TV-Einstellungen</string>
     <string name="action_screen_off">Bildschirm ausschalten</string>
     <string name="action_open_app">App öffnen</string>
     <string name="action_open_input">Zu einem Eingang wechseln</string>
     <string name="key_remove">Belegung entfernen</string>
-    <string name="note_remote_keys">Belegte Tasten funktionieren, solange die SerTV-Home-Taste eingeschaltet ist. Tasten ohne Aktion funktionieren wie bisher.</string>
+    <string name="note_remote_keys">Belegte Tasten funktionieren, solange die SE TV-Home-Taste eingeschaltet ist. Tasten ohne Aktion funktionieren wie bisher.</string>
     <string name="note_key_normal">Normal behält die eigene Aktion der Taste für diesen Druck. Ist ein langer oder doppelter Druck belegt, braucht der normale kurze Druck automatisches ADB; ohne es bewirkt er nichts.</string>
     <string name="home_key_switch_off_title">Home-Taste ausschalten?</string>
-    <string name="home_key_switch_off_body">Die Home-Taste öffnet wieder den Startbildschirm des Fernsehers, und belegte Tasten funktionieren nicht mehr. SerTV schaltet sie erst wieder ein, wenn du es tust.</string>
+    <string name="home_key_switch_off_body">Die Home-Taste öffnet wieder den Startbildschirm des Fernsehers, und belegte Tasten funktionieren nicht mehr. SE TV schaltet sie erst wieder ein, wenn du es tust.</string>
     <string name="home_key_switch_off">Ausschalten</string>
     <string name="key_menu">Menü</string>
     <string name="key_settings">Einstellungen</string>
@@ -494,7 +494,7 @@
     <string name="setting_focus_outline_sub">Für eine schlichtere Optik ausschalten; die gewählte App wird weiterhin größer und leuchtet</string>
     <string name="setting_launch_animation">Apps aus ihrer Karte öffnen</string>
     <string name="setting_launch_animation_sub">Apps wachsen aus der gewählten Karte heraus, und beim Zurückkehren gleitet der Startbildschirm an seinen Platz</string>
-    <string name="notice_self_update_permission">Erlaube SerTV in den TV-Einstellungen das Installieren von Apps oder richte automatisches ADB ein</string>
+    <string name="notice_self_update_permission">Erlaube SE TV in den TV-Einstellungen das Installieren von Apps oder richte automatisches ADB ein</string>
     <string name="notice_action_allow">Zulassen</string>
     <string name="notice_action_reopen">Erneut öffnen</string>
     <string name="setting_background_apps">Hintergrund-Apps</string>
@@ -508,22 +508,22 @@
     <string name="note_background_apps">Schließen beendet die App vollständig, wie Beenden erzwingen in den TV-Einstellungen. Alle schließen lässt die vom Aufräumen ausgenommenen Apps in Ruhe.</string>
     <string name="input_switch_failed">Dieser Fernseher kann nicht direkt zu diesem Eingang wechseln. Nutze die Quellentaste des Fernsehers.</string>
     <string name="setting_setup">Einrichtung</string>
-    <string name="setting_setup_sub">Home-Taste, zuletzt gespielt und Bildschirmschoner: was SerTV vom Fernseher braucht</string>
+    <string name="setting_setup_sub">Home-Taste, zuletzt gespielt und Bildschirmschoner: was SE TV vom Fernseher braucht</string>
     <string name="setup_complete">Alles bereit</string>
     <plurals name="setup_missing">
         <item quantity="one">%d fehlt</item>
         <item quantity="other">%d fehlen</item>
     </plurals>
-    <string name="note_setup">Öffnet der Fernseher statt des richtigen Bildschirms seine Haupteinstellungen, hat er diesen Bildschirm nicht. Richte Automatisches ADB ein, dann schaltet SerTV das selbst ein.</string>
+    <string name="note_setup">Öffnet der Fernseher statt des richtigen Bildschirms seine Haupteinstellungen, hat er diesen Bildschirm nicht. Richte Automatisches ADB ein, dann schaltet SE TV das selbst ein.</string>
     <string name="setting_screensaver">Bildschirmschoner</string>
     <string name="setting_screensaver_sub">Eine große Uhr über deinem Hintergrund, wenn der Fernseher nicht benutzt wird</string>
     <string name="setting_screensaver_sub_matinee">Auswählen, um zum Bildschirmschoner des Fernsehers zurückzukehren</string>
-    <string name="screensaver_matinee">SerTV</string>
+    <string name="screensaver_matinee">SE TV</string>
     <string name="screensaver_other">Andere</string>
     <string name="screensaver_choose">Wählen</string>
-    <string name="screensaver_label">SerTV-Uhr</string>
+    <string name="screensaver_label">SE TV-Uhr</string>
     <string name="continue_hint_title">Sieh, was du zuletzt geschaut hast</string>
-    <string name="continue_hint_body">Für diese Zeile braucht SerTV Benachrichtigungszugriff. Drücke OK, um ihn zu erlauben. Zum Ausblenden unter Einstellungen → Startbildschirm „Zuletzt gespielt anzeigen“ ausschalten.</string>
+    <string name="continue_hint_body">Für diese Zeile braucht SE TV Benachrichtigungszugriff. Drücke OK, um ihn zu erlauben. Zum Ausblenden unter Einstellungen → Startbildschirm „Zuletzt gespielt anzeigen“ ausschalten.</string>
     <string name="setting_snowfall">Schneefall</string>
     <string name="setting_snowfall_sub">Sanfter Schnee hinter deinen Apps und im Bildschirmschoner</string>
     <string name="snowfall_auto">Automatisch</string>
@@ -578,13 +578,13 @@
     <string name="setting_screensaver_guard_sub_needs_adb">Benötigt Automatisches ADB unter Bluetooth und Fernbedienung</string>
     <string name="screensaver_guard_channel">Bildschirmschoner-Pause</string>
     <string name="screensaver_guard_title">Bildschirmschoner bei Musik pausiert</string>
-    <string name="screensaver_guard_text">SerTV stellt ihn wieder her, sobald die Musik endet</string>
+    <string name="screensaver_guard_text">SE TV stellt ihn wieder her, sobald die Musik endet</string>
     <string name="setting_auto_backup">Automatische Sicherungen</string>
     <string name="setting_auto_backup_sub">Einmal täglich; die drei neuesten automatischen Sicherungen bleiben erhalten</string>
     <string name="backup_automatic_tag">Auto</string>
     <string name="backup_manage_note">Wähle eine Sicherung, um sie wiederherzustellen, zu kopieren oder zu löschen.</string>
     <string name="backup_export">In Downloads kopieren</string>
-    <string name="backup_exported">Nach Downloads/SerTV kopiert</string>
+    <string name="backup_exported">Nach Downloads/SE TV kopiert</string>
     <string name="backup_export_failed">Kopieren fehlgeschlagen</string>
     <string name="backup_delete">Löschen</string>
     <string name="backup_deleted">Sicherung gelöscht</string>

@@ -81,7 +81,7 @@ class BackupStore(context: Context, private val settingsStore: SettingsStore) {
             folder.mkdirs()
             val now = System.currentTimeMillis()
             val stamp = FILE_TIME.format(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()))
-            val base = (if (automatic) AUTO_PREFIX else "") + "sertv-$stamp"
+            val base = (if (automatic) AUTO_PREFIX else "") + "setv-$stamp"
             var target = File(folder, "$base$EXTENSION")
             var suffix = 2
             while (target.exists()) target = File(folder, "$base-${suffix++}$EXTENSION")
@@ -130,7 +130,7 @@ class BackupStore(context: Context, private val settingsStore: SettingsStore) {
 
     fun canExportToDownloads(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
-    /** Copies a backup into the public Downloads/SerTV folder, where a file manager, USB stick or PC can reach it. */
+    /** Copies a backup into the public Downloads/SE TV folder, where a file manager, USB stick or PC can reach it. */
     suspend fun exportToDownloads(info: BackupInfo): Boolean = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@withContext false
         try {
@@ -231,7 +231,7 @@ class BackupStore(context: Context, private val settingsStore: SettingsStore) {
     private companion object {
         const val TAG = "BackupStore"
         const val FOLDER = "backups"
-        const val DOWNLOADS_FOLDER = "SerTV"
+        const val DOWNLOADS_FOLDER = "SE TV"
         const val EXTENSION = ".zip"
         const val AUTO_PREFIX = "auto-"
         const val MAX_AUTO_BACKUPS = 3

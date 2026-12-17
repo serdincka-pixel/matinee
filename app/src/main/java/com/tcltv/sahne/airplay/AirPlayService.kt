@@ -50,11 +50,11 @@ class AirPlayService : Service() {
         private const val CHANNEL = "airplay"
         private const val NOTIFICATION_ID = 7
         private const val EXTRA_NAME = "name"
-        private const val DEFAULT_NAME = "SerTV"
+        private const val DEFAULT_NAME = "SE TV"
 
         /**
          * The name phones list this TV under: the TV's own device name, so two TVs in one home can be told apart, with
-         * SerTV after it so it isn't confused with a receiver built into the TV. DNS-SD names stop at 63 bytes.
+         * SE TV after it so it isn't confused with a receiver built into the TV. DNS-SD names stop at 63 bytes.
          */
         fun receiverName(context: Context): String {
             val device = (

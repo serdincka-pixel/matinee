@@ -176,8 +176,8 @@
     <!-- About -->
     <string name="setting_version">Version</string>
     <string name="setting_default_home">Écran d\'accueil par défaut</string>
-    <string name="setting_default_home_sub">Ouvrir SerTV quand vous appuyez sur Accueil</string>
-    <string name="note_home_settings_missing">Ce téléviseur ne permet pas de choisir l\'appli d\'accueil. Appuyez une fois sur Accueil et choisissez SerTV si on vous le demande.</string>
+    <string name="setting_default_home_sub">Ouvrir SE TV quand vous appuyez sur Accueil</string>
+    <string name="note_home_settings_missing">Ce téléviseur ne permet pas de choisir l\'appli d\'accueil. Appuyez une fois sur Accueil et choisissez SE TV si on vous le demande.</string>
     <string name="setting_reset">Réinitialiser les paramètres du lanceur</string>
     <string name="reset_action">Réinitialiser</string>
     <string name="reset_confirm">Appuyez à nouveau pour confirmer</string>
@@ -209,8 +209,8 @@
     <string name="setting_show_system_apps">Afficher les applis système</string>
     <string name="setting_show_system_apps_sub">Composants intégrés du fabricant du téléviseur ; masqués par défaut</string>
 
-    <string name="setting_default_home_sub_set">SerTV s\'ouvre quand vous appuyez sur Accueil</string>
-    <string name="default_home_self">SerTV</string>
+    <string name="setting_default_home_sub_set">SE TV s\'ouvre quand vous appuyez sur Accueil</string>
+    <string name="default_home_self">SE TV</string>
     <string name="default_home_other">Un autre lanceur</string>
 
     <!-- Last played -->
@@ -233,13 +233,13 @@
     <string name="setting_notification_access">Accès aux notifications</string>
     <string name="setting_notification_access_sub">Lit uniquement les infos de lecture multimédia et les notifications de mise à jour du Play Store. Rien ne quitte le téléviseur.</string>
 
-    <string name="home_key_service_label">Bouton Accueil SerTV</string>
-    <string name="home_key_service_description">Garde SerTV comme écran d\'accueil : le bouton Accueil de la télécommande ouvre SerTV, de même que l\'écran d\'accueil intégré de la TV quand il apparaît. Il exécute aussi les actions que vous attribuez aux touches dans les paramètres de SerTV. SerTV ne lit jamais ce qui est à l\'écran.</string>
-    <string name="setting_home_key">Le bouton Accueil ouvre SerTV</string>
+    <string name="home_key_service_label">Bouton Accueil SE TV</string>
+    <string name="home_key_service_description">Garde SE TV comme écran d\'accueil : le bouton Accueil de la télécommande ouvre SE TV, de même que l\'écran d\'accueil intégré de la TV quand il apparaît. Il exécute aussi les actions que vous attribuez aux touches dans les paramètres de SE TV. SE TV ne lit jamais ce qui est à l\'écran.</string>
+    <string name="setting_home_key">Le bouton Accueil ouvre SE TV</string>
     <string name="setting_home_key_sub">Utilise une autorisation d\'accessibilité qui ne voit que le bouton Accueil, les touches que vous attribuez et l\'ouverture de l\'écran d\'accueil intégré. Rien n\'est lu à l\'écran.</string>
 
     <string name="setting_wifi_name">Afficher le nom du réseau Wi‑Fi</string>
-    <string name="setting_wifi_name_sub">Android ne communique le nom du réseau qu\'aux applis autorisées à accéder à la localisation. SerTV ne l\'utilise pour rien d\'autre.</string>
+    <string name="setting_wifi_name_sub">Android ne communique le nom du réseau qu\'aux applis autorisées à accéder à la localisation. SE TV ne l\'utilise pour rien d\'autre.</string>
     <string name="network_details_offline">Non connecté</string>
     <string name="network_details_no_internet">Pas d\'Internet</string>
     <string name="network_details_ethernet">Connexion filaire</string>
@@ -280,22 +280,22 @@
     <string name="hours_ago">Il y a %1$d h</string>
     <string name="days_ago">Il y a %1$d j</string>
     <string name="cancel">Annuler</string>
-    <string name="home_key_disclosure_title">Ouvrir SerTV avec le bouton Accueil ?</string>
-    <string name="home_key_disclosure_body">Certaines TV réservent le bouton Accueil à leur launcher intégré et rétablissent son écran d\'accueil après un redémarrage. Pour ouvrir SerTV à la place, et pour exécuter les actions que vous attribuez aux touches, SerTV utilise une autorisation d\'accessibilité Android.\n\nIl ne voit les appuis sur la télécommande que pour agir sur le bouton Accueil et les touches que vous avez attribuées ; toutes les autres touches passent telles quelles. Il voit aussi quand l\'écran d\'accueil intégré de la TV s\'ouvre. Il ne lit pas ce qui est à l\'écran, ce que vous tapez ni les autres applis, et rien n\'est enregistré ni envoyé.</string>
-    <string name="home_key_disclosure_steps">Sur l\'écran suivant, choisissez « Bouton Accueil SerTV » et activez-le. Vous pouvez le désactiver là à tout moment.</string>
-    <string name="home_key_disclosure_direct">SerTV l\'active immédiatement. Vous pouvez le désactiver ici à tout moment.</string>
-    <string name="home_key_intro_steps">Sur l\'écran suivant, choisissez « Bouton Accueil SerTV » et activez-le. Vous pouvez le désactiver là à tout moment. Ou passez pour l\'instant : c\'est toujours dans Paramètres → Bluetooth et télécommande.</string>
-    <string name="home_key_intro_direct">SerTV l\'active tout de suite, et vous pouvez le désactiver à tout moment. Ou passez pour l\'instant : c\'est toujours dans Paramètres → Bluetooth et télécommande.</string>
+    <string name="home_key_disclosure_title">Ouvrir SE TV avec le bouton Accueil ?</string>
+    <string name="home_key_disclosure_body">Certaines TV réservent le bouton Accueil à leur launcher intégré et rétablissent son écran d\'accueil après un redémarrage. Pour ouvrir SE TV à la place, et pour exécuter les actions que vous attribuez aux touches, SE TV utilise une autorisation d\'accessibilité Android.\n\nIl ne voit les appuis sur la télécommande que pour agir sur le bouton Accueil et les touches que vous avez attribuées ; toutes les autres touches passent telles quelles. Il voit aussi quand l\'écran d\'accueil intégré de la TV s\'ouvre. Il ne lit pas ce qui est à l\'écran, ce que vous tapez ni les autres applis, et rien n\'est enregistré ni envoyé.</string>
+    <string name="home_key_disclosure_steps">Sur l\'écran suivant, choisissez « Bouton Accueil SE TV » et activez-le. Vous pouvez le désactiver là à tout moment.</string>
+    <string name="home_key_disclosure_direct">SE TV l\'active immédiatement. Vous pouvez le désactiver ici à tout moment.</string>
+    <string name="home_key_intro_steps">Sur l\'écran suivant, choisissez « Bouton Accueil SE TV » et activez-le. Vous pouvez le désactiver là à tout moment. Ou passez pour l\'instant : c\'est toujours dans Paramètres → Bluetooth et télécommande.</string>
+    <string name="home_key_intro_direct">SE TV l\'active tout de suite, et vous pouvez le désactiver à tout moment. Ou passez pour l\'instant : c\'est toujours dans Paramètres → Bluetooth et télécommande.</string>
     <string name="home_key_disclosure_accept">Accepter et continuer</string>
-    <string name="home_key_restricted_title">Installez d\'abord SerTV depuis Google Play</string>
-    <string name="home_key_restricted_body">Cette TV n\'autorise pas les applis installées depuis un fichier APK à utiliser les autorisations d\'accessibilité ; l\'interrupteur se désactive donc tout seul.\n\nConfigurez l\'ADB automatique dans Paramètres → Bluetooth et télécommande, ou désinstallez SerTV et installez-la depuis Google Play, puis réactivez ceci.</string>
+    <string name="home_key_restricted_title">Installez d\'abord SE TV depuis Google Play</string>
+    <string name="home_key_restricted_body">Cette TV n\'autorise pas les applis installées depuis un fichier APK à utiliser les autorisations d\'accessibilité ; l\'interrupteur se désactive donc tout seul.\n\nConfigurez l\'ADB automatique dans Paramètres → Bluetooth et télécommande, ou désinstallez SE TV et installez-la depuis Google Play, puis réactivez ceci.</string>
     <string name="home_key_restricted_try">Essayer quand même</string>
 
     <!-- Notifications -->
     <string name="notifications_title">Notifications</string>
     <string name="notifications_clear_all">Tout effacer</string>
     <string name="notifications_empty">Vous êtes à jour.</string>
-    <string name="notifications_access_needed">Les mises à jour du Play Store s\'afficheront ici une fois l\'accès aux notifications accordé à SerTV.</string>
+    <string name="notifications_access_needed">Les mises à jour du Play Store s\'afficheront ici une fois l\'accès aux notifications accordé à SE TV.</string>
     <string name="notice_play_source">Play Store</string>
     <string name="notice_new_device">Nouvel appareil : %1$s</string>
     <string name="notice_new_device_sub">Connecté à %1$s</string>
@@ -313,7 +313,7 @@
     <string name="setting_notifications_sub">Mises à jour d\'applis, nouveaux appareils et alertes RAM</string>
     <string name="setting_play_updates">Mises à jour du Play Store</string>
     <string name="setting_play_updates_sub_ok">Affiche les notifications de mise à jour du Play Store</string>
-    <string name="setting_play_updates_sub_missing">Nécessite l\'accès aux notifications pour SerTV</string>
+    <string name="setting_play_updates_sub_missing">Nécessite l\'accès aux notifications pour SE TV</string>
 
     <string name="switch_on">Activé</string>
     <string name="switch_off">Désactivé</string>
@@ -339,7 +339,7 @@
     <string name="setting_locked_apps">Applis verrouillées</string>
     <string name="note_locked_apps">Les applis verrouillées demandent le code PIN à chaque ouverture.</string>
     <string name="note_locked_needs_pin">Définissez d\'abord un code PIN. Les applis verrouillées le demandent à chaque ouverture.</string>
-    <string name="note_pin_forgot">Code PIN oublié ? Effacez les données de SerTV dans les réglages des applis du téléviseur pour recommencer.</string>
+    <string name="note_pin_forgot">Code PIN oublié ? Effacez les données de SE TV dans les réglages des applis du téléviseur pour recommencer.</string>
     <string name="menu_open">Ouvrir</string>
     <string name="menu_move">Déplacer</string>
     <string name="menu_rename">Renommer</string>
@@ -413,17 +413,17 @@
     <string name="menu_reset_name">Utiliser le nom de l\'appli</string>
     <string name="home_key_stopped">Arrêté</string>
     <string name="home_key_stopped_title">Le service du bouton Accueil s\'est arrêté</string>
-    <string name="home_key_stopped_body">L\'interrupteur est toujours activé, mais Android a arrêté le service et ne le relancera pas de lui-même.\n\nSur l\'écran suivant, ouvrez « Bouton Accueil SerTV », désactivez-le puis réactivez-le.</string>
+    <string name="home_key_stopped_body">L\'interrupteur est toujours activé, mais Android a arrêté le service et ne le relancera pas de lui-même.\n\nSur l\'écran suivant, ouvrez « Bouton Accueil SE TV », désactivez-le puis réactivez-le.</string>
     <string name="home_key_stopped_open">Ouvrir les réglages d\'accessibilité</string>
     <string name="home_key_off_title">Le bouton Accueil a été désactivé</string>
-    <string name="home_key_off_body">Le téléviseur a désactivé « Bouton Accueil SerTV » : le bouton Accueil rouvre donc l\'écran d\'accueil intégré. Certains téléviseurs le font en fermant les apps en veille.\n\nSur l\'écran suivant, ouvrez « Bouton Accueil SerTV » et réactivez-le. Si vous l\'avez désactivé vous-même, choisissez Annuler et SerTV ne redemandera pas.</string>
-    <string name="notice_self_update">SerTV %1$s est disponible</string>
+    <string name="home_key_off_body">Le téléviseur a désactivé « Bouton Accueil SE TV » : le bouton Accueil rouvre donc l\'écran d\'accueil intégré. Certains téléviseurs le font en fermant les apps en veille.\n\nSur l\'écran suivant, ouvrez « Bouton Accueil SE TV » et réactivez-le. Si vous l\'avez désactivé vous-même, choisissez Annuler et SE TV ne redemandera pas.</string>
+    <string name="notice_self_update">SE TV %1$s est disponible</string>
     <string name="notice_self_update_sub">Depuis GitHub · s\'installe en une étape</string>
     <string name="notice_self_update_downloading">Téléchargement… %1$d %%</string>
     <string name="notice_self_update_confirming">Confirmez la mise à jour sur l\'écran qui s\'ouvre. Resélectionnez-la si rien ne s\'est ouvert</string>
     <string name="notice_self_update_failed">La mise à jour n\'a pas pu être installée</string>
     <string name="setting_updates">Mises à jour</string>
-    <string name="setting_updates_sub">SerTV cherche de nouvelles versions sur GitHub toutes les quelques heures et les affiche sous la cloche. Sélectionnez pour vérifier maintenant.</string>
+    <string name="setting_updates_sub">SE TV cherche de nouvelles versions sur GitHub toutes les quelques heures et les affiche sous la cloche. Sélectionnez pour vérifier maintenant.</string>
     <string name="updates_check">Vérifier maintenant</string>
     <string name="updates_checking">Vérification…</string>
     <string name="updates_up_to_date">À jour</string>
@@ -435,9 +435,9 @@
     <string name="notice_play_updates_sub">Voir les mises à jour en attente dans le Play Store</string>
     <string name="close">Fermer</string>
     <string name="setting_auto_adb">ADB automatique</string>
-    <string name="setting_auto_adb_sub">SerTV s\'accorde ses autorisations et réactive le bouton Accueil quand la TV le désactive</string>
-    <string name="adb_body">SerTV se connecte une fois au port de débogage de cette TV pour s\'accorder des autorisations qu\'Android ne donne que par ce biais : modifier les paramètres sécurisés, afin de réactiver lui-même le bouton Accueil, et l\'accès aux notifications. Tout reste sur la TV.\n\n1. Dans les Options pour les développeurs de la TV, activez le débogage USB et le débogage réseau (ADB).\n2. Choisissez Connecter. Quand la TV le demande, cochez « Toujours autoriser » et choisissez Autoriser.</string>
-    <string name="adb_ready_body">L\'ADB automatique est configuré. SerTV réactive le bouton Accueil chaque fois que la TV le désactive.\n\nLes autorisations restent si vous désactivez à nouveau le débogage réseau, mais l\'appui court normal d\'une touche et Éteindre l\'écran en ont besoin.</string>
+    <string name="setting_auto_adb_sub">SE TV s\'accorde ses autorisations et réactive le bouton Accueil quand la TV le désactive</string>
+    <string name="adb_body">SE TV se connecte une fois au port de débogage de cette TV pour s\'accorder des autorisations qu\'Android ne donne que par ce biais : modifier les paramètres sécurisés, afin de réactiver lui-même le bouton Accueil, et l\'accès aux notifications. Tout reste sur la TV.\n\n1. Dans les Options pour les développeurs de la TV, activez le débogage USB et le débogage réseau (ADB).\n2. Choisissez Connecter. Quand la TV le demande, cochez « Toujours autoriser » et choisissez Autoriser.</string>
+    <string name="adb_ready_body">L\'ADB automatique est configuré. SE TV réactive le bouton Accueil chaque fois que la TV le désactive.\n\nLes autorisations restent si vous désactivez à nouveau le débogage réseau, mais l\'appui court normal d\'une touche et Éteindre l\'écran en ont besoin.</string>
     <string name="adb_connect">Connecter</string>
     <string name="adb_connecting_short">Attente…</string>
     <string name="adb_connecting">En attente de la TV. Choisissez Autoriser dans la fenêtre qu\'elle affiche.</string>
@@ -454,16 +454,16 @@
     <string name="press_double">Double appui</string>
     <string name="action_normal">Normal</string>
     <string name="action_nothing">Ne rien faire</string>
-    <string name="action_matinee_home">Accueil de SerTV</string>
-    <string name="action_matinee_settings">Paramètres de SerTV</string>
+    <string name="action_matinee_home">Accueil de SE TV</string>
+    <string name="action_matinee_settings">Paramètres de SE TV</string>
     <string name="action_screen_off">Éteindre l\'écran</string>
     <string name="action_open_app">Ouvrir une appli</string>
     <string name="action_open_input">Passer à une entrée</string>
     <string name="key_remove">Retirer l\'attribution</string>
-    <string name="note_remote_keys">Les touches attribuées fonctionnent tant que le bouton Accueil de SerTV est activé. Les touches sans action fonctionnent comme avant.</string>
+    <string name="note_remote_keys">Les touches attribuées fonctionnent tant que le bouton Accueil de SE TV est activé. Les touches sans action fonctionnent comme avant.</string>
     <string name="note_key_normal">Normal conserve l\'action propre de la touche pour cet appui. Si un appui long ou double est attribué, l\'appui court normal a besoin de l\'ADB automatique ; sans lui, il ne fait rien.</string>
     <string name="home_key_switch_off_title">Désactiver le bouton Accueil ?</string>
-    <string name="home_key_switch_off_body">Le bouton Accueil de la télécommande ouvrira de nouveau l\'écran d\'accueil de la TV et les touches attribuées cesseront de fonctionner. SerTV ne le réactivera pas tant que vous ne le ferez pas.</string>
+    <string name="home_key_switch_off_body">Le bouton Accueil de la télécommande ouvrira de nouveau l\'écran d\'accueil de la TV et les touches attribuées cesseront de fonctionner. SE TV ne le réactivera pas tant que vous ne le ferez pas.</string>
     <string name="home_key_switch_off">Désactiver</string>
     <string name="key_menu">Menu</string>
     <string name="key_settings">Paramètres</string>
@@ -495,7 +495,7 @@
     <string name="setting_focus_outline_sub">Désactivez pour un rendu plus épuré ; l\'appli sélectionnée grossit et brille toujours</string>
     <string name="setting_launch_animation">Ouvrir les applis depuis leur carte</string>
     <string name="setting_launch_animation_sub">Les applis s\'ouvrent en grandissant depuis la carte sélectionnée, et l\'écran d\'accueil se remet en place au retour</string>
-    <string name="notice_self_update_permission">Autorisez SerTV à installer des applis dans les réglages de la TV, ou configurez l\'ADB automatique</string>
+    <string name="notice_self_update_permission">Autorisez SE TV à installer des applis dans les réglages de la TV, ou configurez l\'ADB automatique</string>
     <string name="notice_action_allow">Autoriser</string>
     <string name="notice_action_reopen">Rouvrir</string>
     <string name="setting_background_apps">Applis en arrière-plan</string>
@@ -509,23 +509,23 @@
     <string name="note_background_apps">Fermer arrête complètement l\'appli, comme Forcer l\'arrêt dans les réglages de la TV. Tout fermer épargne les applis exclues du nettoyage.</string>
     <string name="input_switch_failed">Cette TV ne peut pas passer directement à cette entrée. Utilisez le bouton de source de la TV.</string>
     <string name="setting_setup">Configuration</string>
-    <string name="setting_setup_sub">Le bouton Accueil, la dernière lecture et l\'écran de veille : ce dont SerTV a besoin du téléviseur</string>
+    <string name="setting_setup_sub">Le bouton Accueil, la dernière lecture et l\'écran de veille : ce dont SE TV a besoin du téléviseur</string>
     <string name="setup_complete">Tout est prêt</string>
     <plurals name="setup_missing">
         <item quantity="one">%d manquant</item>
         <item quantity="other">%d manquants</item>
         <item quantity="many">%d manquants</item>
     </plurals>
-    <string name="note_setup">Si le téléviseur ouvre ses paramètres principaux au lieu du bon écran, il n\'a pas cet écran. Configurez l\'ADB automatique et SerTV les activera lui-même.</string>
+    <string name="note_setup">Si le téléviseur ouvre ses paramètres principaux au lieu du bon écran, il n\'a pas cet écran. Configurez l\'ADB automatique et SE TV les activera lui-même.</string>
     <string name="setting_screensaver">Écran de veille</string>
     <string name="setting_screensaver_sub">Une grande horloge sur votre fond d\'écran quand le téléviseur est inactif</string>
     <string name="setting_screensaver_sub_matinee">Sélectionnez pour revenir à l\'écran de veille du téléviseur</string>
-    <string name="screensaver_matinee">SerTV</string>
+    <string name="screensaver_matinee">SE TV</string>
     <string name="screensaver_other">Autre</string>
     <string name="screensaver_choose">Choisir</string>
-    <string name="screensaver_label">Horloge SerTV</string>
+    <string name="screensaver_label">Horloge SE TV</string>
     <string name="continue_hint_title">Retrouvez ce que vous avez regardé</string>
-    <string name="continue_hint_body">SerTV a besoin de l\'accès aux notifications pour remplir cette rangée. Appuyez sur OK pour l\'autoriser. Pour la masquer, désactivez Afficher la dernière lecture dans Paramètres → Écran d\'accueil.</string>
+    <string name="continue_hint_body">SE TV a besoin de l\'accès aux notifications pour remplir cette rangée. Appuyez sur OK pour l\'autoriser. Pour la masquer, désactivez Afficher la dernière lecture dans Paramètres → Écran d\'accueil.</string>
     <string name="setting_snowfall">Neige</string>
     <string name="setting_snowfall_sub">Une neige légère derrière vos applis et sur l\'écran de veille</string>
     <string name="snowfall_auto">Automatique</string>
@@ -581,13 +581,13 @@
     <string name="setting_screensaver_guard_sub_needs_adb">Nécessite l\'ADB automatique dans Bluetooth et télécommande</string>
     <string name="screensaver_guard_channel">Pause de l\'économiseur</string>
     <string name="screensaver_guard_title">Économiseur en pause pendant la musique</string>
-    <string name="screensaver_guard_text">SerTV le rétablit dès que la musique s\'arrête</string>
+    <string name="screensaver_guard_text">SE TV le rétablit dès que la musique s\'arrête</string>
     <string name="setting_auto_backup">Sauvegardes automatiques</string>
     <string name="setting_auto_backup_sub">Une fois par jour ; les trois sauvegardes automatiques les plus récentes sont conservées</string>
     <string name="backup_automatic_tag">Auto</string>
     <string name="backup_manage_note">Sélectionnez une sauvegarde pour la restaurer, la copier ou la supprimer.</string>
     <string name="backup_export">Copier dans Téléchargements</string>
-    <string name="backup_exported">Copié dans Téléchargements/SerTV</string>
+    <string name="backup_exported">Copié dans Téléchargements/SE TV</string>
     <string name="backup_export_failed">Impossible de copier la sauvegarde</string>
     <string name="backup_delete">Supprimer</string>
     <string name="backup_deleted">Sauvegarde supprimée</string>

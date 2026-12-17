@@ -177,8 +177,8 @@
     <!-- About -->
     <string name="setting_version">バージョン</string>
     <string name="setting_default_home">デフォルトのホーム画面</string>
-    <string name="setting_default_home_sub">ホームボタンで SerTV を開くようにします</string>
-    <string name="note_home_settings_missing">このテレビにはホームアプリの選択画面がありません。ホームボタンを一度押し、表示されたら SerTV を選択してください。</string>
+    <string name="setting_default_home_sub">ホームボタンで SE TV を開くようにします</string>
+    <string name="note_home_settings_missing">このテレビにはホームアプリの選択画面がありません。ホームボタンを一度押し、表示されたら SE TV を選択してください。</string>
     <string name="setting_reset">ランチャーの設定をリセット</string>
     <string name="reset_action">リセット</string>
     <string name="reset_confirm">もう一度押して確定</string>
@@ -210,8 +210,8 @@
     <string name="setting_show_system_apps">システムアプリを表示</string>
     <string name="setting_show_system_apps_sub">テレビメーカーの組み込みコンポーネント。デフォルトでは非表示</string>
 
-    <string name="setting_default_home_sub_set">ホームボタンで SerTV が開きます</string>
-    <string name="default_home_self">SerTV</string>
+    <string name="setting_default_home_sub_set">ホームボタンで SE TV が開きます</string>
+    <string name="default_home_self">SE TV</string>
     <string name="default_home_other">別のランチャー</string>
 
     <!-- Last played -->
@@ -234,13 +234,13 @@
     <string name="setting_notification_access">通知へのアクセス</string>
     <string name="setting_notification_access_sub">メディアの再生情報と Play Store のアップデート通知のみを読み取ります。データがテレビの外に送信されることはありません。</string>
 
-    <string name="home_key_service_label">SerTV ホームボタン</string>
-    <string name="home_key_service_description">SerTV をホーム画面として保ちます。リモコンのホームボタンで SerTV が開き、テレビ内蔵のホーム画面が表示されたときも SerTV が開きます。SerTV の設定でリモコンのキーに割り当てた動作も実行します。SerTV が画面の内容を読み取ることはありません。</string>
-    <string name="setting_home_key">ホームボタンで SerTV を開く</string>
+    <string name="home_key_service_label">SE TV ホームボタン</string>
+    <string name="home_key_service_description">SE TV をホーム画面として保ちます。リモコンのホームボタンで SE TV が開き、テレビ内蔵のホーム画面が表示されたときも SE TV が開きます。SE TV の設定でリモコンのキーに割り当てた動作も実行します。SE TV が画面の内容を読み取ることはありません。</string>
+    <string name="setting_home_key">ホームボタンで SE TV を開く</string>
     <string name="setting_home_key_sub">ホームボタン、割り当てたキー、内蔵ホーム画面が開いたことだけを検知するユーザー補助の権限を使用します。画面の内容は読み取りません。</string>
 
     <string name="setting_wifi_name">Wi‑Fi ネットワーク名を表示</string>
-    <string name="setting_wifi_name_sub">Android は位置情報の権限を持つアプリにのみネットワーク名を共有します。SerTV はそれ以外の目的に使用しません。</string>
+    <string name="setting_wifi_name_sub">Android は位置情報の権限を持つアプリにのみネットワーク名を共有します。SE TV はそれ以外の目的に使用しません。</string>
     <string name="network_details_offline">未接続</string>
     <string name="network_details_no_internet">インターネットなし</string>
     <string name="network_details_ethernet">有線接続</string>
@@ -281,22 +281,22 @@
     <string name="hours_ago">%1$d 時間前</string>
     <string name="days_ago">%1$d 日前</string>
     <string name="cancel">キャンセル</string>
-    <string name="home_key_disclosure_title">ホームボタンで SerTV を開きますか？</string>
-    <string name="home_key_disclosure_body">一部のテレビはホームボタンを内蔵ランチャー用に確保し、再起動後にそのホーム画面を戻します。代わりに SerTV を開き、リモコンのキーに割り当てた動作を実行するため、SerTV は Android のユーザー補助の権限を使います。\n\nキーの押下を見るのは、ホームボタンとあなたが割り当てたキーに対応するためだけで、その他のキーはそのまま通ります。テレビ内蔵のホーム画面が開いたことも検知します。画面の内容、入力内容、他のアプリは読み取らず、何も保存・送信しません。</string>
-    <string name="home_key_disclosure_steps">次の画面で「SerTV ホームボタン」を選んでオンにしてください。いつでもそこでオフにできます。</string>
-    <string name="home_key_disclosure_direct">SerTV がすぐにオンにします。ここでいつでもオフにできます。</string>
-    <string name="home_key_intro_steps">次の画面で「SerTV ホームボタン」を選んでオンにしてください。いつでもそこでオフにできます。今はスキップしても、いつでも 設定 → Bluetooth とリモコン から設定できます。</string>
-    <string name="home_key_intro_direct">SerTV がすぐにオンにします。いつでもオフにできます。今はスキップしても、いつでも 設定 → Bluetooth とリモコン から設定できます。</string>
+    <string name="home_key_disclosure_title">ホームボタンで SE TV を開きますか？</string>
+    <string name="home_key_disclosure_body">一部のテレビはホームボタンを内蔵ランチャー用に確保し、再起動後にそのホーム画面を戻します。代わりに SE TV を開き、リモコンのキーに割り当てた動作を実行するため、SE TV は Android のユーザー補助の権限を使います。\n\nキーの押下を見るのは、ホームボタンとあなたが割り当てたキーに対応するためだけで、その他のキーはそのまま通ります。テレビ内蔵のホーム画面が開いたことも検知します。画面の内容、入力内容、他のアプリは読み取らず、何も保存・送信しません。</string>
+    <string name="home_key_disclosure_steps">次の画面で「SE TV ホームボタン」を選んでオンにしてください。いつでもそこでオフにできます。</string>
+    <string name="home_key_disclosure_direct">SE TV がすぐにオンにします。ここでいつでもオフにできます。</string>
+    <string name="home_key_intro_steps">次の画面で「SE TV ホームボタン」を選んでオンにしてください。いつでもそこでオフにできます。今はスキップしても、いつでも 設定 → Bluetooth とリモコン から設定できます。</string>
+    <string name="home_key_intro_direct">SE TV がすぐにオンにします。いつでもオフにできます。今はスキップしても、いつでも 設定 → Bluetooth とリモコン から設定できます。</string>
     <string name="home_key_disclosure_accept">同意して続行</string>
-    <string name="home_key_restricted_title">まず Google Play から SerTV をインストールしてください</string>
-    <string name="home_key_restricted_body">このテレビでは APK ファイルからインストールしたアプリはユーザー補助の権限を使えないため、スイッチが自動的にオフに戻ります。\n\n設定 → Bluetooth とリモコンで自動 ADB を設定するか、SerTV をアンインストールして Google Play からインストールしてから、もう一度オンにしてください。</string>
+    <string name="home_key_restricted_title">まず Google Play から SE TV をインストールしてください</string>
+    <string name="home_key_restricted_body">このテレビでは APK ファイルからインストールしたアプリはユーザー補助の権限を使えないため、スイッチが自動的にオフに戻ります。\n\n設定 → Bluetooth とリモコンで自動 ADB を設定するか、SE TV をアンインストールして Google Play からインストールしてから、もう一度オンにしてください。</string>
     <string name="home_key_restricted_try">このまま試す</string>
 
     <!-- Notifications -->
     <string name="notifications_title">通知</string>
     <string name="notifications_clear_all">すべて消去</string>
     <string name="notifications_empty">新しい通知はありません。</string>
-    <string name="notifications_access_needed">SerTV に通知へのアクセスを許可すると、Play Store のアップデートがここに表示されます。</string>
+    <string name="notifications_access_needed">SE TV に通知へのアクセスを許可すると、Play Store のアップデートがここに表示されます。</string>
     <string name="notice_play_source">Play Store</string>
     <string name="notice_new_device">新しいデバイス: %1$s</string>
     <string name="notice_new_device_sub">%1$s に接続されました</string>
@@ -312,7 +312,7 @@
     <string name="setting_notifications_sub">アプリのアップデート、新しいデバイス、RAM の警告</string>
     <string name="setting_play_updates">Play Store のアップデート</string>
     <string name="setting_play_updates_sub_ok">Play Store 自体のアップデート通知を表示</string>
-    <string name="setting_play_updates_sub_missing">SerTV に通知へのアクセスが必要です</string>
+    <string name="setting_play_updates_sub_missing">SE TV に通知へのアクセスが必要です</string>
 
     <string name="switch_on">オン</string>
     <string name="switch_off">オフ</string>
@@ -338,7 +338,7 @@
     <string name="setting_locked_apps">ロックしたアプリ</string>
     <string name="note_locked_apps">ロックしたアプリは、開くたびに PIN を求めます。</string>
     <string name="note_locked_needs_pin">先に PIN を設定してください。ロックしたアプリは、開くたびに PIN を求めます。</string>
-    <string name="note_pin_forgot">PIN を忘れた場合は、テレビのアプリ設定で SerTV のデータを消去すると最初からやり直せます。</string>
+    <string name="note_pin_forgot">PIN を忘れた場合は、テレビのアプリ設定で SE TV のデータを消去すると最初からやり直せます。</string>
     <string name="menu_open">開く</string>
     <string name="menu_move">移動</string>
     <string name="menu_rename">名前を変更</string>
@@ -412,17 +412,17 @@
     <string name="menu_reset_name">アプリ本来の名前を使う</string>
     <string name="home_key_stopped">停止中</string>
     <string name="home_key_stopped_title">ホームボタンのサービスが停止しました</string>
-    <string name="home_key_stopped_body">スイッチはオンのままですが、Android がサービスを停止し、自動では再開しません。\n\n次の画面で「SerTV ホームボタン」を開き、オフにしてから再びオンにしてください。</string>
+    <string name="home_key_stopped_body">スイッチはオンのままですが、Android がサービスを停止し、自動では再開しません。\n\n次の画面で「SE TV ホームボタン」を開き、オフにしてから再びオンにしてください。</string>
     <string name="home_key_stopped_open">ユーザー補助の設定を開く</string>
     <string name="home_key_off_title">ホームボタンがオフになりました</string>
-    <string name="home_key_off_body">テレビが「SerTV ホームボタン」をオフにしたため、ホームボタンで内蔵のホーム画面が開くようになっています。スタンバイ中にアプリを終了する際にこうなるテレビがあります。\n\n次の画面で「SerTV ホームボタン」を開き、再びオンにしてください。ご自身でオフにした場合はキャンセルを選ぶと、今後は表示されません。</string>
-    <string name="notice_self_update">SerTV %1$s が利用可能です</string>
+    <string name="home_key_off_body">テレビが「SE TV ホームボタン」をオフにしたため、ホームボタンで内蔵のホーム画面が開くようになっています。スタンバイ中にアプリを終了する際にこうなるテレビがあります。\n\n次の画面で「SE TV ホームボタン」を開き、再びオンにしてください。ご自身でオフにした場合はキャンセルを選ぶと、今後は表示されません。</string>
+    <string name="notice_self_update">SE TV %1$s が利用可能です</string>
     <string name="notice_self_update_sub">GitHub から · ワンステップでインストール</string>
     <string name="notice_self_update_downloading">ダウンロード中… %1$d%%</string>
     <string name="notice_self_update_confirming">表示された画面でアップデートを承認してください。何も開かない場合はもう一度選んでください</string>
     <string name="notice_self_update_failed">アップデートをインストールできませんでした</string>
     <string name="setting_updates">アップデート</string>
-    <string name="setting_updates_sub">SerTV は数時間ごとに GitHub で新しいバージョンを確認し、ベルの下に表示します。選択すると今すぐ確認します。</string>
+    <string name="setting_updates_sub">SE TV は数時間ごとに GitHub で新しいバージョンを確認し、ベルの下に表示します。選択すると今すぐ確認します。</string>
     <string name="updates_check">今すぐ確認</string>
     <string name="updates_checking">確認中…</string>
     <string name="updates_up_to_date">最新です</string>
@@ -434,9 +434,9 @@
     <string name="notice_play_updates_sub">保留中のアップデートを Play ストアで確認</string>
     <string name="close">閉じる</string>
     <string name="setting_auto_adb">自動 ADB</string>
-    <string name="setting_auto_adb_sub">SerTV が自分で権限を付与し、テレビがホームボタンをオフにすると再びオンにします</string>
-    <string name="adb_body">SerTV はこのテレビ自身のデバッグポートに一度だけ接続し、Android がその方法でしか付与しない権限を自分に付与します。ホームボタンを自動で再びオンにするための安全な設定の変更と、通知へのアクセスです。すべてテレビ内で完結します。\n\n1. テレビの開発者向けオプションで USB デバッグとネットワーク（ADB）デバッグをオンにします。\n2. 「接続」を選びます。テレビに確認が表示されたら「常に許可」にチェックを入れて「許可」を選びます。</string>
-    <string name="adb_ready_body">自動 ADB の設定が完了しました。テレビがホームボタンをオフにするたびに、SerTV が自動で再びオンにします。\n\nネットワークデバッグを再びオフにしても権限は残りますが、キーの通常の短押しと「画面をオフ」にはオンのままにしておく必要があります。</string>
+    <string name="setting_auto_adb_sub">SE TV が自分で権限を付与し、テレビがホームボタンをオフにすると再びオンにします</string>
+    <string name="adb_body">SE TV はこのテレビ自身のデバッグポートに一度だけ接続し、Android がその方法でしか付与しない権限を自分に付与します。ホームボタンを自動で再びオンにするための安全な設定の変更と、通知へのアクセスです。すべてテレビ内で完結します。\n\n1. テレビの開発者向けオプションで USB デバッグとネットワーク（ADB）デバッグをオンにします。\n2. 「接続」を選びます。テレビに確認が表示されたら「常に許可」にチェックを入れて「許可」を選びます。</string>
+    <string name="adb_ready_body">自動 ADB の設定が完了しました。テレビがホームボタンをオフにするたびに、SE TV が自動で再びオンにします。\n\nネットワークデバッグを再びオフにしても権限は残りますが、キーの通常の短押しと「画面をオフ」にはオンのままにしておく必要があります。</string>
     <string name="adb_connect">接続</string>
     <string name="adb_connecting_short">待機中…</string>
     <string name="adb_connecting">テレビを待っています。表示される確認で「許可」を選んでください。</string>
@@ -453,16 +453,16 @@
     <string name="press_double">2 回押し</string>
     <string name="action_normal">通常</string>
     <string name="action_nothing">何もしない</string>
-    <string name="action_matinee_home">SerTV のホーム</string>
-    <string name="action_matinee_settings">SerTV の設定</string>
+    <string name="action_matinee_home">SE TV のホーム</string>
+    <string name="action_matinee_settings">SE TV の設定</string>
     <string name="action_screen_off">画面をオフ</string>
     <string name="action_open_app">アプリを開く</string>
     <string name="action_open_input">入力を切り替える</string>
     <string name="key_remove">割り当てを削除</string>
-    <string name="note_remote_keys">割り当てたキーは SerTV のホームボタンがオンのときに動作します。動作を割り当てていないキーはこれまでどおり使えます。</string>
+    <string name="note_remote_keys">割り当てたキーは SE TV のホームボタンがオンのときに動作します。動作を割り当てていないキーはこれまでどおり使えます。</string>
     <string name="note_key_normal">「通常」はその押し方でキー本来の動作を保ちます。長押しや 2 回押しを割り当てた場合、通常の短押しには自動 ADB が必要です。ない場合、短押しでは何も起きません。</string>
     <string name="home_key_switch_off_title">ホームボタンをオフにしますか？</string>
-    <string name="home_key_switch_off_body">リモコンのホームボタンは再びテレビ本来のホーム画面を開き、割り当てたキーは動作しなくなります。あなたがオンにするまで SerTV は再びオンにしません。</string>
+    <string name="home_key_switch_off_body">リモコンのホームボタンは再びテレビ本来のホーム画面を開き、割り当てたキーは動作しなくなります。あなたがオンにするまで SE TV は再びオンにしません。</string>
     <string name="home_key_switch_off">オフにする</string>
     <string name="key_menu">メニュー</string>
     <string name="key_settings">設定</string>
@@ -494,7 +494,7 @@
     <string name="setting_focus_outline_sub">オフにするとすっきり見えます。選択中のアプリは引き続き拡大して光ります</string>
     <string name="setting_launch_animation">カードからアプリを開く</string>
     <string name="setting_launch_animation_sub">選択中のカードからアプリが広がって開き、戻るとホーム画面が元の位置に収まります</string>
-    <string name="notice_self_update_permission">テレビの設定で SerTV にアプリのインストールを許可するか、自動 ADB を設定してください</string>
+    <string name="notice_self_update_permission">テレビの設定で SE TV にアプリのインストールを許可するか、自動 ADB を設定してください</string>
     <string name="notice_action_allow">許可</string>
     <string name="notice_action_reopen">もう一度開く</string>
     <string name="setting_background_apps">バックグラウンドのアプリ</string>
@@ -508,21 +508,21 @@
     <string name="note_background_apps">閉じるとテレビの設定の「強制停止」と同様にアプリが完全に停止します。「すべて閉じる」は、クリーンアップの除外にしたアプリには触れません。</string>
     <string name="input_switch_failed">このテレビはその入力に直接切り替えられません。テレビの入力切替ボタンを使ってください。</string>
     <string name="setting_setup">セットアップ</string>
-    <string name="setting_setup_sub">ホームボタン、最後に再生したもの、スクリーンセーバー：SerTV がテレビに必要とするもの</string>
+    <string name="setting_setup_sub">ホームボタン、最後に再生したもの、スクリーンセーバー：SE TV がテレビに必要とするもの</string>
     <string name="setup_complete">すべて完了</string>
     <plurals name="setup_missing">
         <item quantity="other">%d 件未設定</item>
     </plurals>
-    <string name="note_setup">正しい画面ではなくテレビのメイン設定が開く場合、そのテレビにはその画面がありません。自動 ADB を設定すると、SerTV が自動でオンにします。</string>
+    <string name="note_setup">正しい画面ではなくテレビのメイン設定が開く場合、そのテレビにはその画面がありません。自動 ADB を設定すると、SE TV が自動でオンにします。</string>
     <string name="setting_screensaver">スクリーンセーバー</string>
     <string name="setting_screensaver_sub">テレビを使っていないとき、壁紙の上に大きな時計を表示</string>
     <string name="setting_screensaver_sub_matinee">選択するとテレビのスクリーンセーバーに戻ります</string>
-    <string name="screensaver_matinee">SerTV</string>
+    <string name="screensaver_matinee">SE TV</string>
     <string name="screensaver_other">その他</string>
     <string name="screensaver_choose">選択</string>
-    <string name="screensaver_label">SerTV 時計</string>
+    <string name="screensaver_label">SE TV 時計</string>
     <string name="continue_hint_title">最後に見たものをここに表示</string>
-    <string name="continue_hint_body">この列には SerTV の通知へのアクセスが必要です。OK を押して許可してください。非表示にするには 設定 → ホーム画面 で「最後に再生したものを表示」をオフにします。</string>
+    <string name="continue_hint_body">この列には SE TV の通知へのアクセスが必要です。OK を押して許可してください。非表示にするには 設定 → ホーム画面 で「最後に再生したものを表示」をオフにします。</string>
     <string name="setting_snowfall">雪</string>
     <string name="setting_snowfall_sub">アプリの背景とスクリーンセーバーに降るやさしい雪</string>
     <string name="snowfall_auto">自動</string>
@@ -576,13 +576,13 @@
     <string name="setting_screensaver_guard_sub_needs_adb">Bluetoothとリモコンの「自動ADB」が必要です</string>
     <string name="screensaver_guard_channel">スクリーンセーバーの一時停止</string>
     <string name="screensaver_guard_title">音楽再生中はスクリーンセーバーを一時停止中</string>
-    <string name="screensaver_guard_text">音楽が止まるとSerTVが元に戻します</string>
+    <string name="screensaver_guard_text">音楽が止まるとSE TVが元に戻します</string>
     <string name="setting_auto_backup">自動バックアップ</string>
     <string name="setting_auto_backup_sub">1日1回、最新の自動バックアップ3件を保持します</string>
     <string name="backup_automatic_tag">自動</string>
     <string name="backup_manage_note">バックアップを選ぶと、復元・コピー・削除ができます。</string>
     <string name="backup_export">ダウンロードにコピー</string>
-    <string name="backup_exported">ダウンロード/SerTV にコピーしました</string>
+    <string name="backup_exported">ダウンロード/SE TV にコピーしました</string>
     <string name="backup_export_failed">バックアップをコピーできませんでした</string>
     <string name="backup_delete">削除</string>
     <string name="backup_deleted">バックアップを削除しました</string>
