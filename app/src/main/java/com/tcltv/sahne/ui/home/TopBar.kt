@@ -260,14 +260,14 @@ private fun ScoresPill(matches: List<SportsMatch>, viewModel: LauncherViewModel,
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        TintedIcon(sportIcon(shown.sport), 13.dp, sportAccent(shown.sport))
+        Spacer(Modifier.width(6.dp))
         val homeLogo = shown.homeLogo
         val awayLogo = shown.awayLogo
         if (homeLogo != null) {
             TeamCrest(homeLogo, shown.homeAbbr, 18.dp, viewModel, badgeSize = 6.sp)
-        } else {
-            TintedIcon(sportIcon(shown.sport), 14.dp, if (live) LiveGreen else Palette.TextPrimary)
+            Spacer(Modifier.width(7.dp))
         }
-        Spacer(Modifier.width(7.dp))
         if (live) {
             Box(Modifier.size(5.dp).background(LiveGreen, CircleShape))
             Spacer(Modifier.width(5.dp))
