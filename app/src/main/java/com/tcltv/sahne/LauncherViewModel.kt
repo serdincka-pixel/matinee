@@ -28,6 +28,7 @@ import com.tcltv.sahne.system.HomeKeyWatchdog
 import com.tcltv.sahne.system.LocalAdb
 import com.tcltv.sahne.system.Screensaver
 import com.tcltv.sahne.system.ScreensaverGuard
+import com.tcltv.sahne.system.TclGuardProtection
 import com.tcltv.sahne.data.BackupInfo
 import com.tcltv.sahne.data.BackupStore
 import com.tcltv.sahne.update.SelfUpdate
@@ -241,6 +242,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val screensaver = Screensaver(application)
     private val backupStore = BackupStore(application, settingsStore)
     private val nowPlayingController = NowPlayingController(application, ComponentName(application, TvNotificationListener::class.java))
+    private val tclGuardProtection = TclGuardProtection(application)
     private val scoresClient = ScoresClient()
     private val teamLogos = TeamLogos(application)
 
@@ -547,7 +549,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { runAirPlayReceiver() }
         viewModelScope.launch { runScoresLoop() }
         nowPlayingController.start()
-        if (localAdb.isSetUp()) HomeKeyWatchdog.schedule(application)
+        if (localAdb.isSetUp()) {
+            HomeKeyWatchdog.schedule(application)
+            // TCL's Memory Shrinker otherwise closes Spotify right after returning here, stopping the music (and the pill).
+            viewModelScope.launch(Dispatchers.IO) { tclGuardProtection.ensureAll() }
+            viewModelScope.launch {
+                nowPlaying
+                    .map { it?.packageName }
+                    .distinctUntilChanged()
+                    .collect { packageName ->
+                        if (!packageName.isNullOrBlank()) {
+                            withContext(Dispatchers.IO) { tclGuardProtection.protect(packageName) }
+                        }
+                    }
+            }
+        }
         // Keep the music-aware screensaver helper running exactly while the setting is on (and ADB is granted).
         viewModelScope.launch {
             settingsStore.settings.map { it.screensaverMusicGuard }.distinctUntilChanged().collect { enabled ->
@@ -712,6 +728,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 homeKeyGuard.repairIfNeeded()
                 // The grant just arrived; start the screensaver helper if the user already turned it on.
                 ScreensaverGuard.sync(getApplication(), settings.value.screensaverMusicGuard)
+                withContext(Dispatchers.IO) { tclGuardProtection.ensureAll() }
                 // Android binds the freshly allowed notification listener a moment after the setting changes.
                 viewModelScope.launch {
                     delay(ACCESS_SETTLE_MS)

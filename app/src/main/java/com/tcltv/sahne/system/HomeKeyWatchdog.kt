@@ -24,6 +24,7 @@ class HomeKeyWatchdog : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         scope.launch {
             HomeKeyGuard(this@HomeKeyWatchdog).repairIfNeeded()
+            TclGuardProtection(this@HomeKeyWatchdog).ensureAll()
             jobFinished(params, false)
         }
         return true
