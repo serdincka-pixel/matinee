@@ -48,7 +48,8 @@ import com.tcltv.sahne.ui.interStyle
  * nothing played yet show only their name over the tinted backdrop.
  */
 @Composable
-internal fun GridHero(app: LaunchableApp, entry: LastPlayed?, viewModel: LauncherViewModel, modifier: Modifier, showLogo: Boolean = false) {
+internal fun GridHero(app: LaunchableApp, entry: LastPlayed?, viewModel: LauncherViewModel, modifier: Modifier, showLogo: Boolean = false, extraTopDp: Int = 0) {
+    val heroBottom = GRID_HERO_BOTTOM + extraTopDp
     Box(modifier.fillMaxSize()) {
         // An app with nothing to continue would leave the top half bare; its own banner fills it instead.
         if (showLogo) {
@@ -80,7 +81,7 @@ internal fun GridHero(app: LaunchableApp, entry: LastPlayed?, viewModel: Launche
         Box(
             Modifier
                 .fillMaxWidth()
-                .height((GRID_HERO_BOTTOM + ARTWORK_OVERLAP).dp)
+                .height((heroBottom + ARTWORK_OVERLAP).dp)
                 // With no artwork there is nothing to fade out, and the steps would only cost fill.
                 .then(if (entry != null) Modifier.fadeIntoBackdrop(HERO_FADE_HEIGHT) else Modifier),
         ) {
@@ -117,7 +118,7 @@ internal fun GridHero(app: LaunchableApp, entry: LastPlayed?, viewModel: Launche
         }
         Column(
             Modifier
-                .padding(start = 48.dp, top = (GRID_HERO_BOTTOM - TITLE_GAP).dp)
+                .padding(start = 48.dp, top = (heroBottom - TITLE_GAP).dp)
                 .width(560.dp)
                 .layout { measurable, constraints ->
                     // Grows upward from just above the shelf, whatever the title's line count.

@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.zIndex
@@ -261,15 +262,20 @@ private fun ScoresPill(matches: List<SportsMatch>, viewModel: LauncherViewModel,
         ?: matches.first()
     val label = stringResource(R.string.setting_scores)
     val shape = RoundedCornerShape(26.dp)
+    val lit = focused || open
+    val fill = if (lit) {
+        Brush.linearGradient(listOf(Color(0xF51D2433), Color(0xF5111621)))
+    } else {
+        Brush.linearGradient(listOf(Color(0xEE161B26), Color(0xEE0B0F17)))
+    }
+    val rim = if (lit) Color.White.copy(alpha = 0.66f) else Color.White.copy(alpha = 0.30f)
     Row(
         Modifier
             .height(52.dp)
-            .then(
-                Modifier.glass(
-                    shape,
-                    if (focused || open) GlassStyle.Lit else ScorePillStyle,
-                ),
-            )
+            .shadow(if (lit) 12.dp else 8.dp, shape)
+            .clip(shape)
+            .background(fill)
+            .border(1.dp, Brush.linearGradient(listOf(rim, Color.White.copy(alpha = 0.10f))), shape)
             .onFocusChanged { focused = it.isFocused }
             .semantics { contentDescription = label }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
@@ -329,16 +335,6 @@ private fun ScoresPill(matches: List<SportsMatch>, viewModel: LauncherViewModel,
     }
 }
 
-private val ScorePillStyle = GlassStyle(
-    backdrop = 1f,
-    veilTop = 0.30f,
-    veilBottom = 0.14f,
-    sheen = 0.24f,
-    rim = 0.78f,
-    shadow = 0.34f,
-    refraction = 1f,
-)
-
 @Composable
 private fun PillDivider() {
     Box(
@@ -378,7 +374,11 @@ private fun ScoresPanel(matches: List<SportsMatch>, viewModel: LauncherViewModel
                     .background(Color.White.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center,
             ) {
-                TintedIcon(R.drawable.ic_sport_soccer, 15.dp, Palette.TextPrimary)
+                Image(
+                    painterResource(sportIcon(SportKind.FOOTBALL)),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
         LazyColumn(
@@ -589,7 +589,11 @@ private fun SportBadge(sport: SportKind, size: Dp) {
             .border(1.dp, Color.White.copy(alpha = 0.82f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        TintedIcon(sportIcon(sport), size * 0.64f, Color.White)
+        Image(
+            painterResource(sportIcon(sport)),
+            contentDescription = null,
+            modifier = Modifier.size(size * 0.72f),
+        )
     }
 }
 
@@ -624,9 +628,9 @@ private fun LeagueBadge(url: String?, viewModel: LauncherViewModel, size: Dp) {
 }
 
 private fun sportIcon(sport: SportKind): Int = when (sport) {
-    SportKind.FOOTBALL -> R.drawable.ic_sport_soccer
-    SportKind.BASKETBALL -> R.drawable.ic_sport_basketball
-    SportKind.VOLLEYBALL -> R.drawable.ic_sport_volleyball
+    SportKind.FOOTBALL -> R.drawable.ic_ball_soccer
+    SportKind.BASKETBALL -> R.drawable.ic_ball_basketball
+    SportKind.VOLLEYBALL -> R.drawable.ic_ball_volleyball
 }
 
 private fun sportColors(sport: SportKind): List<Color> = when (sport) {

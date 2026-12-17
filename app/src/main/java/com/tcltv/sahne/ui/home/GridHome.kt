@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tcltv.sahne.LauncherViewModel
 import com.tcltv.sahne.R
+import com.tcltv.sahne.ScoresUiState
 import com.tcltv.sahne.data.AppCatalog
 import com.tcltv.sahne.data.CardTheme
 import com.tcltv.sahne.data.HdmiInput
@@ -74,6 +75,7 @@ import com.tcltv.sahne.data.LiveTvInput
 import com.tcltv.sahne.data.LastPlayed
 import com.tcltv.sahne.data.LaunchableApp
 import com.tcltv.sahne.data.LauncherSettings
+import com.tcltv.sahne.data.forFavoriteTeams
 import com.tcltv.sahne.ui.GlassStyle
 import com.tcltv.sahne.ui.LocalReduceMotion
 import com.tcltv.sahne.ui.Palette
@@ -92,6 +94,9 @@ private const val ROW_INSET = 12
 private const val TILE_GAP = 12
 // Pushes the shelf to the lower part of the screen so the hero has room above it and the first grid row peeks below.
 private const val HERO_SPACE = 236
+// The scores card adds a second top-bar row (30 top + 32 bar + 10 gap + 52 card = 124dp); the grid viewport starts
+// below it so scrolling rows never show behind the card (a list item can scroll into its viewport's top padding).
+private const val SCORES_ROW_TOP_EXTRA = 54
 
 /** Bottom of the hero area in screen dp: top bar padding + list top padding + [HERO_SPACE]. */
 internal const val GRID_HERO_BOTTOM = 80 + 14 + HERO_SPACE
@@ -139,6 +144,9 @@ internal fun GridHome(
     val launch = rememberAppLauncher(viewModel)
     val continueItems by viewModel.continueWatching.collectAsStateWithLifecycle()
     val notificationAccess by viewModel.notificationAccess.collectAsStateWithLifecycle()
+    val scores by viewModel.scores.collectAsStateWithLifecycle()
+    val scoreMatches = (scores as? ScoresUiState.Ready)?.matches.orEmpty().forFavoriteTeams(settings.favoriteTeams)
+    val scoresRowTopExtra = if (settings.showScores && scoreMatches.isNotEmpty()) SCORES_ROW_TOP_EXTRA else 0
     val needsAccess = settings.showLastPlayed && !notificationAccess
     val topBarFocus = remember { FocusRequester() }
     val snowing = settings.snowfall.isActive() && !LocalReduceMotion.current
@@ -197,7 +205,14 @@ internal fun GridHome(
     Box(Modifier.fillMaxSize()) {
         CinematicBackground(accent)
         if (current != null && heroVisible) {
-            GridHero(current, lastPlayed[current.packageName], viewModel, Modifier.graphicsLayer { alpha = heroAlpha.value }, showLogo = settings.heroLogo)
+            GridHero(
+                current,
+                lastPlayed[current.packageName],
+                viewModel,
+                Modifier.graphicsLayer { alpha = heroAlpha.value },
+                showLogo = settings.heroLogo,
+                extraTopDp = scoresRowTopExtra,
+            )
         }
         if (snowing) SnowfallLayer()
         TopBar(viewModel, onOpenSettings, Modifier.padding(start = GRID_SIDE.dp, end = GRID_SIDE.dp, top = 30.dp), entry = topBarFocus, canHide = true, showNowPlaying = true)
@@ -254,7 +269,7 @@ internal fun GridHome(
             SmoothScrolling {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize().padding(top = 80.dp).onFocusChanged { gridFocused = it.hasFocus },
+                    modifier = Modifier.fillMaxSize().padding(top = (80 + scoresRowTopExtra).dp).onFocusChanged { gridFocused = it.hasFocus },
                     contentPadding = PaddingValues(start = GRID_SIDE.dp, end = GRID_SIDE.dp, top = 14.dp, bottom = 40.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {

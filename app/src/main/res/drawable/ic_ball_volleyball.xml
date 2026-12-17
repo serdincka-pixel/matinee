@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group>
+        <clip-path android:pathData="M32,4a28,28 0 1,0 0,56a28,28 0 1,0 0,-56z" />
+        <!-- White leather base -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M32,4a28,28 0 1,0 0,56a28,28 0 1,0 0,-56z" />
+        <path
+            android:fillColor="#D2DBE7"
+            android:pathData="M32,60A28,28 0 0 0 60,32Q46,48 32,60Z" />
+        <!-- Coloured panels -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#F59E0B"
+            android:strokeWidth="7"
+            android:pathData="M23,3C29,20 25,42 9,54" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#2563EB"
+            android:strokeWidth="7"
+            android:pathData="M5,25C22,24 41,31 59,44" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#60A5FA"
+            android:strokeWidth="5"
+            android:pathData="M42,4C41,22 47,42 59,51" />
+        <!-- Fine seams between panels -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#94A3B8"
+            android:strokeWidth="1.2"
+            android:pathData="M27,3C32,20 29,42 15,58M4,18C20,20 34,24 50,36M5,34C22,31 41,38 58,52M47,4C47,22 52,40 61,48" />
+    </group>
+</vector>
