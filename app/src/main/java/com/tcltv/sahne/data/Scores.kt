@@ -63,6 +63,7 @@ data class SportsMatch(
     val kickoffMillis: Long,
     val homeLogo: String? = null,
     val awayLogo: String? = null,
+    val leagueLogo: String? = null,
     /** A UEFA club match involving a Turkish team, followed without picking that club separately. */
     val turkishEuropean: Boolean = false,
     /** TV or streaming channels carrying the match, Turkish broadcasters first when the feed knows them. */
@@ -108,11 +109,20 @@ internal object EspnScores {
 
     fun parse(json: String, fallbackLeague: String, turkishTeamIds: Set<String> = emptySet()): List<SportsMatch> {
         val root = runCatching { JSONObject(json) }.getOrNull() ?: return emptyList()
-        val league = root.optJSONArray("leagues")?.optJSONObject(0)?.optString("name")?.takeIf { it.isNotBlank() } ?: fallbackLeague
+        val leagueJson = root.optJSONArray("leagues")?.optJSONObject(0)
+        val league = leagueJson?.optString("name")?.takeIf { it.isNotBlank() } ?: fallbackLeague
+        val leagueLogo = leagueJson?.optJSONArray("logos")?.let { logos ->
+            val objects = (0 until logos.length()).mapNotNull { logos.optJSONObject(it) }
+            val preferred = objects.firstOrNull { logo ->
+                val rel = logo.optJSONArray("rel") ?: return@firstOrNull false
+                (0 until rel.length()).any { rel.optString(it) == "default" }
+            } ?: objects.firstOrNull()
+            preferred?.optString("href")?.takeIf { it.startsWith("http") }
+        }
         val events = root.optJSONArray("events") ?: return emptyList()
         return (0 until events.length()).mapNotNull { index ->
             val event = events.optJSONObject(index) ?: return@mapNotNull null
-            parseEvent(event, league, turkishTeamIds)
+            parseEvent(event, league, turkishTeamIds, leagueLogo)
         }
     }
 
@@ -133,7 +143,7 @@ internal object EspnScores {
         return LeagueTeams(sport, leagueName, list)
     }
 
-    private fun parseEvent(event: JSONObject, league: String, turkishTeamIds: Set<String>): SportsMatch? {
+    private fun parseEvent(event: JSONObject, league: String, turkishTeamIds: Set<String>, leagueLogo: String?): SportsMatch? {
         val id = event.optString("id").takeIf { it.isNotBlank() } ?: return null
         val competition = event.optJSONArray("competitions")?.optJSONObject(0)
         val status = event.optJSONObject("status") ?: competition?.optJSONObject("status")
@@ -214,6 +224,7 @@ internal object EspnScores {
             kickoffMillis = runCatching { OffsetDateTime.parse(event.optString("date")).toInstant().toEpochMilli() }.getOrDefault(0L),
             homeLogo = logo(home),
             awayLogo = logo(away),
+            leagueLogo = leagueLogo,
             turkishEuropean = turkishEuropean,
             broadcasters = broadcasters,
         )
@@ -228,6 +239,7 @@ internal object FlashscoreScores {
 
     fun parse(text: String, sport: SportKind): List<SportsMatch> {
         var league = ""
+        var leagueLogo: String? = null
         val matches = mutableListOf<SportsMatch>()
         for (block in text.split('~')) {
             val fields = HashMap<String, String>()
@@ -235,7 +247,10 @@ internal object FlashscoreScores {
                 val at = item.indexOf('÷')
                 if (at > 0) fields[item.substring(0, at)] = item.substring(at + 1)
             }
-            fields["ZA"]?.takeIf { it.isNotBlank() }?.let { league = it }
+            fields["ZA"]?.takeIf { it.isNotBlank() }?.let {
+                league = it
+                leagueLogo = logoUrl(fields["OAJ"])
+            }
             val id = fields["AA"] ?: continue
             val home = fields["AE"]?.trim().orEmpty()
             val away = fields["AF"]?.trim().orEmpty()
@@ -272,6 +287,7 @@ internal object FlashscoreScores {
                         kickoffMillis = kickoff,
                         homeLogo = logoUrl(fields["OA"]),
                         awayLogo = logoUrl(fields["OB"]),
+                        leagueLogo = leagueLogo,
                         broadcasters = parseBroadcasters(fields["AL"]),
                     )
                 }
@@ -298,6 +314,7 @@ internal object FlashscoreScores {
                         kickoffMillis = kickoff,
                         homeLogo = logoUrl(fields["OA"]),
                         awayLogo = logoUrl(fields["OB"]),
+                        leagueLogo = leagueLogo,
                         broadcasters = parseBroadcasters(fields["AL"]),
                     )
                 }
@@ -338,13 +355,17 @@ internal object FlashscoreScores {
         val cupMatches = mutableListOf<SportsMatch>()
         val broadcasts = HashMap<String, List<String>>()
         var league = ""
+        var leagueLogo: String? = null
         var pos = 0
         while (pos < text.length) {
             var end = text.indexOf('~', pos)
             if (end < 0) end = text.length
             if (text.startsWith("ZA÷", pos)) {
-                val stop = text.indexOf('¬', pos + 3).let { if (it in 0 until end) it else end }
-                league = text.substring(pos + 3, stop)
+                val header = fieldsOf(text.substring(pos, end))
+                header["ZA"]?.takeIf { it.isNotBlank() }?.let {
+                    league = it
+                    leagueLogo = logoUrl(header["OAJ"])
+                }
             } else if (text.startsWith("AA÷", pos)) {
                 val isCup = league.contains("Turkish Cup", ignoreCase = true)
                 val isSuperLig = league.equals("TURKEY: Super Lig", ignoreCase = true)
@@ -358,7 +379,7 @@ internal object FlashscoreScores {
                     if (home.isNotEmpty() && away.isNotEmpty() && !women) {
                         val channels = parseBroadcasters(fields["AL"])
                         if (isCup) {
-                            parseTurkishCupMatch(fields, league, clubKeys, channels)?.let { cupMatches += it }
+                            parseTurkishCupMatch(fields, league, leagueLogo, clubKeys, channels)?.let { cupMatches += it }
                         } else if (channels.isNotEmpty()) {
                             val kickoffSeconds = fields["AD"]?.toLongOrNull() ?: 0L
                             val homeKey = clubKey(home)
@@ -386,6 +407,7 @@ internal object FlashscoreScores {
     private fun parseTurkishCupMatch(
         fields: Map<String, String>,
         league: String,
+        leagueLogo: String?,
         clubKeys: Map<String, String>,
         broadcasters: List<String>,
     ): SportsMatch? {
@@ -421,6 +443,7 @@ internal object FlashscoreScores {
             kickoffMillis = fields["AD"]?.toLongOrNull()?.times(1000L) ?: 0L,
             homeLogo = logoUrl(fields["OA"]),
             awayLogo = logoUrl(fields["OB"]),
+            leagueLogo = leagueLogo,
             broadcasters = broadcasters,
         )
     }

@@ -270,18 +270,9 @@ private fun ScoresPill(matches: List<SportsMatch>, viewModel: LauncherViewModel,
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val accent = sportAccent(shown.sport)
-        Box(
-            Modifier
-                .size(24.dp)
-                .shadow(3.dp, CircleShape)
-                .clip(CircleShape)
-                .background(accent)
-                .border(1.dp, Color.White.copy(alpha = 0.85f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            TintedIcon(sportIcon(shown.sport), 15.dp, Color.White)
-        }
+        SportBadge(shown.sport, 26.dp)
+        Spacer(Modifier.width(7.dp))
+        LeagueBadge(shown.leagueLogo, viewModel, 24.dp)
         Spacer(Modifier.width(7.dp))
         val homeLogo = shown.homeLogo
         val awayLogo = shown.awayLogo
@@ -293,7 +284,11 @@ private fun ScoresPill(matches: List<SportsMatch>, viewModel: LauncherViewModel,
             Box(Modifier.size(5.dp).background(LiveGreen, CircleShape))
             Spacer(Modifier.width(5.dp))
         }
-        BasicText(shown.ticker, maxLines = 1, style = interStyle(11.5.sp, 650))
+        BasicText(shown.ticker, maxLines = 1, style = interStyle(11.5.sp, 700))
+        if (awayLogo != null) {
+            Spacer(Modifier.width(7.dp))
+            TeamCrest(awayLogo, shown.awayAbbr, 18.dp, viewModel, badgeSize = 6.sp)
+        }
         when (shown.state) {
             MatchState.LIVE -> {
                 Spacer(Modifier.width(6.dp))
@@ -318,10 +313,6 @@ private fun ScoresPill(matches: List<SportsMatch>, viewModel: LauncherViewModel,
                 maxLines = 1,
                 style = interStyle(10.5.sp, 600, Color.White.copy(alpha = 0.74f)),
             )
-        }
-        if (awayLogo != null) {
-            Spacer(Modifier.width(7.dp))
-            TeamCrest(awayLogo, shown.awayAbbr, 18.dp, viewModel, badgeSize = 6.sp)
         }
     }
 }
@@ -355,7 +346,7 @@ private fun ScoresPanel(matches: List<SportsMatch>, viewModel: LauncherViewModel
                     .background(Color.White.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center,
             ) {
-                TintedIcon(R.drawable.ic_ball, 14.dp, Palette.TextPrimary)
+                TintedIcon(R.drawable.ic_sport_soccer, 15.dp, Palette.TextPrimary)
             }
         }
         LazyColumn(
@@ -375,7 +366,6 @@ private fun ScoreCard(match: SportsMatch, viewModel: LauncherViewModel, modifier
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(18.dp)
     val live = match.state == MatchState.LIVE
-    val accent = sportAccent(match.sport)
     Column(
         modifier
             .fillMaxWidth()
@@ -395,17 +385,9 @@ private fun ScoreCard(match: SportsMatch, viewModel: LauncherViewModel, modifier
             .padding(horizontal = 13.dp, vertical = 11.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(26.dp)
-                    .shadow(2.dp, CircleShape)
-                    .clip(CircleShape)
-                    .background(accent)
-                    .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                TintedIcon(sportIcon(match.sport), 15.dp, Color.White)
-            }
+            SportBadge(match.sport, 26.dp)
+            Spacer(Modifier.width(7.dp))
+            LeagueBadge(match.leagueLogo, viewModel, 22.dp)
             Spacer(Modifier.width(8.dp))
             BasicText(
                 match.league,
@@ -564,18 +546,64 @@ private fun kickoffLabel(kickoffMillis: Long): String {
     }
 }
 
-private fun sportIcon(sport: SportKind): Int = when (sport) {
-    SportKind.FOOTBALL -> R.drawable.ic_ball
-    SportKind.BASKETBALL -> R.drawable.ic_basketball
-    SportKind.VOLLEYBALL -> R.drawable.ic_volleyball
+@Composable
+private fun SportBadge(sport: SportKind, size: Dp) {
+    Box(
+        Modifier
+            .size(size)
+            .shadow(3.dp, CircleShape)
+            .clip(CircleShape)
+            .background(sportGradient(sport))
+            .border(1.dp, Color.White.copy(alpha = 0.82f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        TintedIcon(sportIcon(sport), size * 0.64f, Color.White)
+    }
 }
 
-private fun sportAccent(sport: SportKind): Color = when (sport) {
-    // Solid saturated badges with white icons stand out against the light teal glass and wallpaper.
-    SportKind.FOOTBALL -> Color(0xFF1D4ED8)
-    SportKind.BASKETBALL -> Color(0xFFEA580C)
-    SportKind.VOLLEYBALL -> Color(0xFF7C3AED)
+/** The league or cup emblem on a clean light disc; falls back to the trophy vector when no logo is available. */
+@Composable
+private fun LeagueBadge(url: String?, viewModel: LauncherViewModel, size: Dp) {
+    var image by remember(url) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(url) {
+        image = if (url != null) viewModel.loadTeamLogo(url) else null
+    }
+    Box(
+        Modifier
+            .size(size)
+            .shadow(2.dp, CircleShape)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.94f))
+            .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        val loaded = image
+        if (loaded != null) {
+            Image(
+                loaded,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().padding(size * 0.08f),
+            )
+        } else {
+            TintedIcon(R.drawable.ic_league_cup, size * 0.62f, Color(0xFF111827))
+        }
+    }
 }
+
+private fun sportIcon(sport: SportKind): Int = when (sport) {
+    SportKind.FOOTBALL -> R.drawable.ic_sport_soccer
+    SportKind.BASKETBALL -> R.drawable.ic_sport_basketball
+    SportKind.VOLLEYBALL -> R.drawable.ic_sport_volleyball
+}
+
+private fun sportColors(sport: SportKind): List<Color> = when (sport) {
+    SportKind.FOOTBALL -> listOf(Color(0xFF3B82F6), Color(0xFF1E3A8A))
+    SportKind.BASKETBALL -> listOf(Color(0xFFFB923C), Color(0xFFC2410C))
+    SportKind.VOLLEYBALL -> listOf(Color(0xFFA855F7), Color(0xFF6D28D9))
+}
+
+private fun sportGradient(sport: SportKind): Brush = Brush.linearGradient(sportColors(sport))
 
 private val LiveGreen = Color(0xFF8FE3AD)
 private const val MAX_SCORES_SHOWN = 12
