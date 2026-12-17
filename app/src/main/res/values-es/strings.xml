@@ -617,4 +617,5 @@
     <string name="teams_loading_sub">Cargando equipos…</string>
     <string name="teams_load_failed">No se pudo cargar la lista de equipos. Comprueba la conexión e inténtalo de nuevo.</string>
     <string name="action_power_off">Apagar la TV</string>
+    <string name="setting_key_add_sub_needs_home">Activa primero el servicio del botón Inicio de arriba; las teclas asignadas solo funcionan mientras se ejecuta</string>
 </resources>

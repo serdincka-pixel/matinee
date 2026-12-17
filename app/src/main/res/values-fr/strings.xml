@@ -617,4 +617,5 @@
     <string name="teams_loading_sub">Chargement des équipes…</string>
     <string name="teams_load_failed">Impossible de charger la liste des équipes. Vérifiez la connexion et réessayez.</string>
     <string name="action_power_off">Éteindre la TV</string>
+    <string name="setting_key_add_sub_needs_home">Activez d\'abord le service du bouton Accueil ci-dessus ; les touches assignées ne fonctionnent que lorsqu\'il est actif</string>
 </resources>

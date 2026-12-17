@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tcltv.sahne.AdbSetupState
 import com.tcltv.sahne.LauncherViewModel
@@ -51,6 +53,8 @@ import com.tcltv.sahne.ui.Palette
 import com.tcltv.sahne.ui.glass
 import com.tcltv.sahne.ui.ignoreHeldOk
 import com.tcltv.sahne.ui.interStyle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** The remote's rows under Bluetooth and remote: the Home button service the keys depend on, Automatic ADB, the keys. */
 @Composable
@@ -61,13 +65,49 @@ internal fun RemoteRows(
 ) {
     val bindings by viewModel.keyBindings.collectAsStateWithLifecycle()
     var learning by remember { mutableStateOf(false) }
+    var homeRunning by remember { mutableStateOf(viewModel.isHomeKeyServiceRunning()) }
+    var askHome by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LifecycleResumeEffect(Unit) {
+        homeRunning = viewModel.isHomeKeyServiceRunning()
+        onPauseOrDispose { }
+    }
     HomeKeyRow(viewModel)
     AutoAdbRow(viewModel)
     val homeDouble = bindings.firstOrNull { it.keyCode == KeyEvent.KEYCODE_HOME }?.actions?.get(PressType.DOUBLE)
     ToggleRow(R.string.setting_home_double, R.string.setting_home_double_sub, homeDouble == KeyAction.AppSwitcher) { on ->
         viewModel.setKeyAction(KeyEvent.KEYCODE_HOME, PressType.DOUBLE, if (on) KeyAction.AppSwitcher else null)
     }
-    ValueRow(R.string.setting_key_add, R.string.setting_key_add_sub, null) { learning = true }
+    ValueRow(
+        label = stringResource(R.string.setting_key_add),
+        subtitle = stringResource(if (homeRunning) R.string.setting_key_add_sub else R.string.setting_key_add_sub_needs_home),
+        value = if (homeRunning) null else stringResource(R.string.switch_off),
+    ) {
+        when {
+            // Keys are caught by the Home button service, so with Automatic ADB offer to turn it on before assigning.
+            !homeRunning && viewModel.canSwitchHomeKey() -> askHome = true
+            else -> learning = true
+        }
+    }
+    if (askHome) {
+        ConsentDialog(
+            title = R.string.home_key_disclosure_title,
+            body = R.string.home_key_disclosure_body,
+            accept = R.string.home_key_disclosure_accept,
+            onAccept = {
+                askHome = false
+                scope.launch {
+                    viewModel.switchHomeKeyOn()
+                    // Android binds the freshly enabled service a moment later.
+                    delay(SERVICE_BIND_WAIT_MS)
+                    homeRunning = viewModel.isHomeKeyServiceRunning()
+                    if (homeRunning) learning = true
+                }
+            },
+            onDismiss = { askHome = false },
+            closing = R.string.home_key_disclosure_direct,
+        )
+    }
     // Home has its own row above; it can't be given other actions.
     bindings.filter { it.keyCode != KeyEvent.KEYCODE_HOME }.sortedBy { it.keyCode }.forEach { binding ->
         ValueRow(
@@ -89,6 +129,8 @@ internal fun RemoteRows(
         )
     }
 }
+
+private const val SERVICE_BIND_WAIT_MS = 1_200L
 
 /** Automatic ADB, under Bluetooth and remote and on the setup page; selecting it opens the setup dialog. */
 @Composable

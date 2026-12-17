@@ -614,4 +614,5 @@
     <string name="teams_loading_sub">Teams werden geladen…</string>
     <string name="teams_load_failed">Teamliste konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.</string>
     <string name="action_power_off">TV ausschalten</string>
+    <string name="setting_key_add_sub_needs_home">Aktiviere oben zuerst den Home-Tasten-Dienst; zugewiesene Tasten funktionieren nur, solange er läuft</string>
 </resources>
