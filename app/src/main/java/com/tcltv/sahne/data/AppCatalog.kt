@@ -145,10 +145,12 @@ class AppCatalog(context: Context) {
     companion object {
         private const val PLATFORM_PACKAGE = "android"
         private const val RELOAD_DEBOUNCE_MS = 600L
-        private const val ICON_SIZE_PX = 192
-        private const val GLYPH_LAYER_PX = 216
-        private const val BANNER_WIDTH_PX = 320
-        private const val BANNER_HEIGHT_PX = 180
+        // Sized for the largest place an app logo appears on a TV at tvdpi/1080p density (the 320dp watermark and
+        // 340dp hero logo), so scaling down to tiles stays crisp instead of enlarging a 192px icon.
+        private const val ICON_SIZE_PX = 288
+        private const val GLYPH_LAYER_PX = 324
+        private const val BANNER_WIDTH_PX = 512
+        private const val BANNER_HEIGHT_PX = 288
         private val alwaysVisible = setOf("com.android.tv.settings")
 
         /** Phone-style apps start off the home row and are added from the add-app list; TV apps start on it. */
@@ -183,7 +185,9 @@ class AppCatalog(context: Context) {
             val foreground = drawable.foreground ?: return null
             val full = foreground.toBitmap(GLYPH_LAYER_PX, GLYPH_LAYER_PX)
             val inset = GLYPH_LAYER_PX * 18 / 108
-            return Bitmap.createBitmap(full, inset, inset, GLYPH_LAYER_PX - 2 * inset, GLYPH_LAYER_PX - 2 * inset)
+            val cropped = Bitmap.createBitmap(full, inset, inset, GLYPH_LAYER_PX - 2 * inset, GLYPH_LAYER_PX - 2 * inset)
+            if (cropped !== full) full.recycle()
+            return cropped
         }
 
         private fun lightness(bitmap: Bitmap): Float? {

@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
@@ -236,7 +237,7 @@ private fun ExpandedCard(item: ContinueItem, focused: Boolean, viewModel: Launch
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                 app.glyph?.let {
-                    Image(it, contentDescription = null, modifier = Modifier.size(12.dp))
+                    Image(it, contentDescription = null, filterQuality = FilterQuality.High, modifier = Modifier.size(12.dp))
                     Spacer(Modifier.width(6.dp))
                 }
                 BasicText(
@@ -454,7 +455,7 @@ private fun CardPicture(entry: LastPlayed, app: LaunchableApp, viewModel: Launch
             modifier = Modifier.fillMaxSize(),
         )
         else -> app.banner?.let {
-            Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(24.dp), alpha = 0.5f)
+            Image(it, contentDescription = null, contentScale = ContentScale.Fit, filterQuality = FilterQuality.High, modifier = Modifier.fillMaxSize().padding(24.dp), alpha = 0.5f)
         }
     }
 }

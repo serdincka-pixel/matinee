@@ -88,6 +88,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -386,10 +387,17 @@ private fun Watermark(app: LaunchableApp, modifier: Modifier) {
                 banner,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.High,
                 alpha = WATERMARK_ALPHA,
                 modifier = Modifier.width(320.dp).height(180.dp).clip(shape),
             )
-            icon != null -> Image(icon, contentDescription = null, alpha = WATERMARK_ALPHA, modifier = Modifier.size(150.dp).clip(shape))
+            icon != null -> Image(
+                icon,
+                contentDescription = null,
+                filterQuality = FilterQuality.High,
+                alpha = WATERMARK_ALPHA,
+                modifier = Modifier.size(150.dp).clip(shape),
+            )
         }
     }
 }
@@ -1043,7 +1051,7 @@ internal fun BoxScope.CardArt(app: LaunchableApp, theme: CardTheme) {
     val banner = app.banner
     // Light cards show the app's own TV banner edge to edge; dark cards put its logo and name on a dark tile.
     if (theme == CardTheme.LIGHT && banner != null) {
-        Image(banner, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+        Image(banner, contentDescription = null, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High, modifier = Modifier.matchParentSize())
         return
     }
     val text = if (theme == CardTheme.LIGHT) Color(0xFF16161A) else Color.White
@@ -1052,7 +1060,7 @@ internal fun BoxScope.CardArt(app: LaunchableApp, theme: CardTheme) {
     val blends = lightness != null && if (theme == CardTheme.LIGHT) lightness > 0.85f else lightness < 0.15f
     val image = if (blends) app.icon else app.glyph
     Row(Modifier.padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        image?.let { Image(it, contentDescription = null, modifier = Modifier.size(26.dp).clip(RoundedCornerShape(6.dp))) }
+        image?.let { Image(it, contentDescription = null, filterQuality = FilterQuality.High, modifier = Modifier.size(26.dp).clip(RoundedCornerShape(6.dp))) }
         Spacer(Modifier.width(7.dp))
         FittedLabel(app.label, text, Modifier.weight(1f, fill = false))
     }
@@ -1131,7 +1139,7 @@ private fun AllAppsDialog(apps: List<LaunchableApp>, onOpen: (LaunchableApp) -> 
                             .padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        app.glyph?.let { Image(it, contentDescription = null, modifier = Modifier.size(22.dp)) }
+                        app.glyph?.let { Image(it, contentDescription = null, filterQuality = FilterQuality.High, modifier = Modifier.size(22.dp)) }
                         Spacer(Modifier.width(8.dp))
                         BasicText(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = interStyle(12.sp, 600, if (focused) Palette.Background else Palette.TextPrimary))
                     }

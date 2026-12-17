@@ -41,6 +41,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -192,7 +193,7 @@ private fun SwitcherCard(
         },
     ) {
         Row(Modifier.width(CARD_WIDTH.dp), verticalAlignment = Alignment.CenterVertically) {
-            app.glyph?.let { Image(it, contentDescription = null, modifier = Modifier.size(20.dp)) }
+            app.glyph?.let { Image(it, contentDescription = null, filterQuality = FilterQuality.High, modifier = Modifier.size(20.dp)) }
             Spacer(Modifier.width(8.dp))
             BasicText(
                 app.label,
