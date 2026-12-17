@@ -309,6 +309,16 @@ private fun ScoresPill(matches: List<SportsMatch>, viewModel: LauncherViewModel,
             }
             MatchState.FINISHED -> Unit
         }
+        if (shown.broadcasters.isNotEmpty()) {
+            Spacer(Modifier.width(7.dp))
+            TintedIcon(R.drawable.ic_device_tv, 11.dp, Color.White.copy(alpha = 0.68f))
+            Spacer(Modifier.width(4.dp))
+            BasicText(
+                shown.broadcasters.joinToString(" · "),
+                maxLines = 1,
+                style = interStyle(10.5.sp, 600, Color.White.copy(alpha = 0.74f)),
+            )
+        }
         if (awayLogo != null) {
             Spacer(Modifier.width(7.dp))
             TeamCrest(awayLogo, shown.awayAbbr, 18.dp, viewModel, badgeSize = 6.sp)
