@@ -268,10 +268,15 @@ private fun ScoresPill(matches: List<SportsMatch>, viewModel: LauncherViewModel,
             TintedIcon(sportIcon(shown.sport), 14.dp, if (live) LiveGreen else Palette.TextPrimary)
         }
         Spacer(Modifier.width(7.dp))
+        if (live) {
+            Box(Modifier.size(5.dp).background(LiveGreen, CircleShape))
+            Spacer(Modifier.width(5.dp))
+        }
         BasicText(shown.ticker, maxLines = 1, style = interStyle(11.5.sp, 650))
-        if (shown.state == MatchState.LIVE && shown.detail.isNotBlank()) {
+        if (shown.state == MatchState.LIVE) {
             Spacer(Modifier.width(6.dp))
-            BasicText(shown.detail, maxLines = 1, style = interStyle(10.5.sp, 700, LiveGreen))
+            val liveText = shown.detail.ifBlank { stringResource(R.string.scores_live) }
+            BasicText(liveText, maxLines = 1, style = interStyle(10.5.sp, 700, LiveGreen))
         }
         if (awayLogo != null) {
             Spacer(Modifier.width(7.dp))

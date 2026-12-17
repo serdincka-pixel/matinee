@@ -158,6 +158,23 @@ class ScoresTest {
     }
 
     @Test
+    fun flashscoreLiveBasketballMatchShowsRunningScore() {
+        val feed = listOf(
+            "SA\u00f73\u00ac",
+            "ZA\u00f7EUROPE: Euroleague\u00acZEE\u00f7abc\u00ac",
+            "AA\u00f7live1\u00acAD\u00f71797622200\u00acAB\u00f72\u00acAE\u00f7Crvena Zvezda Meridianbet\u00acAF\u00f7Besiktas\u00acAG\u00f778\u00acAH\u00f780\u00acWM\u00f7CRV\u00acWN\u00f7BES\u00acOA\u00f7home.png\u00acOB\u00f7away.png\u00ac",
+        ).joinToString("~")
+        val live = FlashscoreScores.parse(feed, SportKind.BASKETBALL).single()
+
+        assertEquals(MatchState.LIVE, live.state)
+        assertEquals(BESIKTAS_BASKETBALL_ID, live.awayId)
+        assertEquals(78, live.homeScore)
+        assertEquals(80, live.awayScore)
+        assertTrue(live.hasScore)
+        assertEquals("CRV 78-80 BJK", live.ticker)
+    }
+
+    @Test
     fun flashscoreVolleyballKeepsOnlyTurkiyeWomensMatches() {
         val feed = listOf(
             "SA\u00f712\u00ac",

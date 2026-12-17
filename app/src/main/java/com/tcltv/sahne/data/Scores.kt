@@ -396,7 +396,7 @@ class ScoresClient {
         const val ESPN_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/"
         const val FLASH_BASE = "https://local-global.flashscore.ninja/2/x/feed"
         const val TIMEOUT_MS = 8_000
-        const val FLASH_TODAY_TTL_MS = 120_000L
+        const val FLASH_TODAY_TTL_MS = 45_000L
         const val FLASH_SCHEDULE_TTL_MS = 60 * 60_000L
         const val BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
         val LEAGUES = listOf(
