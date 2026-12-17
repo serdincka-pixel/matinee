@@ -65,6 +65,8 @@ data class SportsMatch(
     val awayLogo: String? = null,
     /** A UEFA club match involving a Turkish team, followed without picking that club separately. */
     val turkishEuropean: Boolean = false,
+    /** TV or streaming channels carrying the match, Turkish broadcasters first when the feed knows them. */
+    val broadcasters: List<String> = emptyList(),
 ) {
     val hasScore: Boolean get() = homeScore != null && awayScore != null
 
@@ -177,6 +179,24 @@ internal object EspnScores {
         val homeId = home.optJSONObject("team")?.optString("id")?.takeIf { it.isNotBlank() } ?: home.optString("id")
         val awayId = away.optJSONObject("team")?.optString("id")?.takeIf { it.isNotBlank() } ?: away.optString("id")
         val turkishEuropean = league.contains("UEFA", ignoreCase = true) && (homeId in turkishTeamIds || awayId in turkishTeamIds)
+        val broadcasters = buildList {
+            competition?.optJSONArray("broadcasts")?.let { entries ->
+                for (i in 0 until entries.length()) {
+                    val names = entries.optJSONObject(i)?.optJSONArray("names") ?: continue
+                    for (j in 0 until names.length()) {
+                        names.optString(j).trim().takeIf { it.isNotEmpty() }?.let(::add)
+                    }
+                }
+            }
+            if (isEmpty()) {
+                competition?.optJSONArray("geoBroadcasts")?.let { entries ->
+                    for (i in 0 until entries.length()) {
+                        entries.optJSONObject(i)?.optJSONObject("media")?.optString("shortName")
+                            ?.trim()?.takeIf { it.isNotEmpty() }?.let(::add)
+                    }
+                }
+            }
+        }.distinct().take(3)
         return SportsMatch(
             id = id,
             sport = SportKind.FOOTBALL,
@@ -195,6 +215,7 @@ internal object EspnScores {
             homeLogo = logo(home),
             awayLogo = logo(away),
             turkishEuropean = turkishEuropean,
+            broadcasters = broadcasters,
         )
     }
 }
@@ -251,6 +272,7 @@ internal object FlashscoreScores {
                         kickoffMillis = kickoff,
                         homeLogo = logoUrl(fields["OA"]),
                         awayLogo = logoUrl(fields["OB"]),
+                        broadcasters = parseBroadcasters(fields["AL"]),
                     )
                 }
                 SportKind.VOLLEYBALL -> {
@@ -276,6 +298,7 @@ internal object FlashscoreScores {
                         kickoffMillis = kickoff,
                         homeLogo = logoUrl(fields["OA"]),
                         awayLogo = logoUrl(fields["OB"]),
+                        broadcasters = parseBroadcasters(fields["AL"]),
                     )
                 }
                 SportKind.FOOTBALL -> Unit
@@ -284,9 +307,36 @@ internal object FlashscoreScores {
         return matches
     }
 
-    /** Reads Beşiktaş' Turkish Cup matches from the football day feed; [clubKeys] maps a club key to our team id. */
-    fun parseTurkishCup(text: String, clubKeys: Map<String, String>): List<SportsMatch> {
-        val matches = mutableListOf<SportsMatch>()
+    /** TV and streaming channels from Flashscore's AL JSON; Turkish channels win when several countries are listed. */
+    fun parseBroadcasters(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        val json = runCatching { JSONObject(raw) }.getOrNull() ?: return emptyList()
+        val tv = json.optJSONArray("1") ?: return emptyList()
+        val names = (0 until tv.length()).mapNotNull { index ->
+            tv.optJSONObject(index)?.optString("BN")?.trim()?.takeIf { it.isNotEmpty() }
+        }.distinct()
+        if (names.isEmpty()) return emptyList()
+        val turkish = names.filter { it.contains("(Tur)", ignoreCase = true) }
+        val chosen = if (turkish.isNotEmpty()) turkish else names
+        return chosen.map(::cleanBroadcaster).filter { it.isNotBlank() }.distinct().take(3)
+    }
+
+    private fun cleanBroadcaster(name: String): String =
+        name.replace(Regex("""\s*\([^)]*\)\s*$"""), "").trim().ifEmpty { name }
+
+    /** Football matches and TV listings from one day feed: Turkish Cup fixtures plus broadcaster lookups for Turkish clubs. */
+    data class FootballFeed(
+        val cupMatches: List<SportsMatch> = emptyList(),
+        /** Keyed by "clubKey|kickoffEpochSeconds" so ESPN fixtures can be matched without relying on provider names. */
+        val broadcasts: Map<String, List<String>> = emptyMap(),
+    )
+
+    fun parseTurkishCup(text: String, clubKeys: Map<String, String>): List<SportsMatch> =
+        parseFootball(text, clubKeys).cupMatches
+
+    fun parseFootball(text: String, clubKeys: Map<String, String>): FootballFeed {
+        val cupMatches = mutableListOf<SportsMatch>()
+        val broadcasts = HashMap<String, List<String>>()
         var league = ""
         var pos = 0
         while (pos < text.length) {
@@ -295,26 +345,54 @@ internal object FlashscoreScores {
             if (text.startsWith("ZA÷", pos)) {
                 val stop = text.indexOf('¬', pos + 3).let { if (it in 0 until end) it else end }
                 league = text.substring(pos + 3, stop)
-            } else if (league.contains("Turkish Cup", ignoreCase = true)) {
-                parseTurkishCupBlock(text.substring(pos, end), league, clubKeys)?.let { matches += it }
+            } else if (text.startsWith("AA÷", pos)) {
+                val isCup = league.contains("Turkish Cup", ignoreCase = true)
+                val isSuperLig = league.equals("TURKEY: Super Lig", ignoreCase = true)
+                val isEurope = league.startsWith("EUROPE:", ignoreCase = true)
+                if (isCup || isSuperLig || isEurope) {
+                    val block = text.substring(pos, end)
+                    val fields = fieldsOf(block)
+                    val home = fields["AE"]?.trim().orEmpty()
+                    val away = fields["AF"]?.trim().orEmpty()
+                    val women = home.endsWith(" W") || away.endsWith(" W") || league.contains("Women", ignoreCase = true)
+                    if (home.isNotEmpty() && away.isNotEmpty() && !women) {
+                        val channels = parseBroadcasters(fields["AL"])
+                        if (isCup) {
+                            parseTurkishCupMatch(fields, league, clubKeys, channels)?.let { cupMatches += it }
+                        } else if (channels.isNotEmpty()) {
+                            val kickoffSeconds = fields["AD"]?.toLongOrNull() ?: 0L
+                            val homeKey = clubKey(home)
+                            val awayKey = clubKey(away)
+                            if (homeKey in clubKeys) broadcasts["$homeKey|$kickoffSeconds"] = channels
+                            if (awayKey in clubKeys) broadcasts["$awayKey|$kickoffSeconds"] = channels
+                        }
+                    }
+                }
             }
             pos = end + 1
         }
-        return matches
+        return FootballFeed(cupMatches, broadcasts)
     }
 
-    private fun parseTurkishCupBlock(block: String, league: String, clubKeys: Map<String, String>): SportsMatch? {
-        if (!block.startsWith("AA÷")) return null
+    private fun fieldsOf(block: String): HashMap<String, String> {
         val fields = HashMap<String, String>()
         for (item in block.split('¬')) {
             val at = item.indexOf('÷')
             if (at > 0) fields[item.substring(0, at)] = item.substring(at + 1)
         }
+        return fields
+    }
+
+    private fun parseTurkishCupMatch(
+        fields: Map<String, String>,
+        league: String,
+        clubKeys: Map<String, String>,
+        broadcasters: List<String>,
+    ): SportsMatch? {
         val id = fields["AA"] ?: return null
         val home = fields["AE"]?.trim().orEmpty()
         val away = fields["AF"]?.trim().orEmpty()
         if (home.isEmpty() || away.isEmpty()) return null
-        if (home.endsWith(" W") || away.endsWith(" W") || league.contains("Women", ignoreCase = true)) return null
         val state = when (fields["AB"]) {
             "2" -> MatchState.LIVE
             "3" -> MatchState.FINISHED
@@ -343,6 +421,7 @@ internal object FlashscoreScores {
             kickoffMillis = fields["AD"]?.toLongOrNull()?.times(1000L) ?: 0L,
             homeLogo = logoUrl(fields["OA"]),
             awayLogo = logoUrl(fields["OB"]),
+            broadcasters = broadcasters,
         )
     }
 
@@ -384,11 +463,16 @@ class ScoresClient {
 
     private data class TurkishTeams(val ids: Set<String>, val clubKeys: Map<String, String>)
 
+    private data class FlashFetch(
+        val matches: List<SportsMatch> = emptyList(),
+        val broadcasts: Map<String, List<String>> = emptyMap(),
+    )
+
     @Volatile
-    private var flashTodayCache: List<SportsMatch>? = null
+    private var flashTodayCache: FlashFetch? = null
     private var flashTodayAt = 0L
     @Volatile
-    private var flashScheduleCache: List<SportsMatch>? = null
+    private var flashScheduleCache: FlashFetch? = null
     private var flashScheduleAt = 0L
     @Volatile
     private var turkishTeamsCache: TurkishTeams? = null
@@ -420,9 +504,20 @@ class ScoresClient {
                     }
                 }
             }
-            val today = async { fetchFlashToday(turkish.clubKeys) }
-            val schedule = async { fetchFlashSchedule(turkish.clubKeys) }
-            (football.awaitAll().flatten() + today.await() + schedule.await())
+            val todayFetch = async { fetchFlashToday(turkish.clubKeys) }
+            val scheduleFetch = async { fetchFlashSchedule(turkish.clubKeys) }
+            val footballMatches = football.awaitAll().flatten()
+            val todayFlash = todayFetch.await()
+            val scheduleFlash = scheduleFetch.await()
+            val broadcasts = scheduleFlash.broadcasts + todayFlash.broadcasts
+            val clubKeyById = turkish.clubKeys.entries.associate { (key, id) -> id to key }
+            val enrichedFootball = footballMatches.map { match ->
+                // Prefer Flashscore's Turkish channels over ESPN's region-specific listings when we have them.
+                val teamKey = clubKeyById[match.homeId] ?: clubKeyById[match.awayId]
+                val found = teamKey?.let { broadcasts["$it|${match.kickoffMillis / 1000}"] }
+                if (!found.isNullOrEmpty()) match.copy(broadcasters = found) else match
+            }
+            (enrichedFootball + todayFlash.matches + scheduleFlash.matches)
                 .distinctBy { it.id }
                 .sortedWith(MATCH_ORDER)
         }
@@ -470,31 +565,31 @@ class ScoresClient {
         return value
     }
 
-    private suspend fun fetchFlashToday(clubKeys: Map<String, String>): List<SportsMatch> {
+    private suspend fun fetchFlashToday(clubKeys: Map<String, String>): FlashFetch {
         val now = System.currentTimeMillis()
         flashTodayCache?.let { if (now - flashTodayAt < FLASH_TODAY_TTL_MS) return it }
-        val matches = fetchFlash(offsets = listOf(0), clubKeys = clubKeys)
-        flashTodayCache = matches
+        val fetched = fetchFlash(offsets = listOf(0), clubKeys = clubKeys)
+        flashTodayCache = fetched
         flashTodayAt = now
-        return matches
+        return fetched
     }
 
     /** Recent results and the next few days' fixtures, so a followed team's card isn't empty between match days. */
-    private suspend fun fetchFlashSchedule(clubKeys: Map<String, String>): List<SportsMatch> {
+    private suspend fun fetchFlashSchedule(clubKeys: Map<String, String>): FlashFetch {
         val now = System.currentTimeMillis()
         flashScheduleCache?.let { if (now - flashScheduleAt < FLASH_SCHEDULE_TTL_MS) return it }
         val basketball = listOf(-1, 1, 2, 3, 4, 5)
         val volleyball = listOf(-1, 1, 2, 3)
         val footballCup = listOf(-1, 1, 2, 3, 4, 5, 6, 7)
-        val matches = fetchFlash(
+        val fetched = fetchFlash(
             basketballOffsets = basketball,
             volleyballOffsets = volleyball,
             footballCupOffsets = footballCup,
             clubKeys = clubKeys,
         )
-        flashScheduleCache = matches
+        flashScheduleCache = fetched
         flashScheduleAt = now
-        return matches
+        return fetched
     }
 
     private suspend fun fetchFlash(
@@ -503,13 +598,13 @@ class ScoresClient {
         volleyballOffsets: List<Int> = offsets,
         footballCupOffsets: List<Int> = offsets,
         clubKeys: Map<String, String> = emptyMap(),
-    ): List<SportsMatch> = coroutineScope {
+    ): FlashFetch = coroutineScope {
         val jobs = buildList<Triple<Int, Int, SportKind>> {
             basketballOffsets.forEach { add(Triple(3, it, SportKind.BASKETBALL)) }
             volleyballOffsets.forEach { add(Triple(12, it, SportKind.VOLLEYBALL)) }
             footballCupOffsets.forEach { add(Triple(1, it, SportKind.FOOTBALL)) }
         }
-        val results = mutableListOf<List<SportsMatch>>()
+        val results = mutableListOf<FlashFetch>()
         // Two feeds at a time: the football day feeds are megabytes of text and the TV swaps if all of them load at once.
         for (chunk in jobs.chunked(2)) {
             results += chunk.map { (sportId, offset, sport) ->
@@ -518,17 +613,20 @@ class ScoresClient {
                     runCatching {
                         val text = readText(url)
                         if (sport == SportKind.FOOTBALL) {
-                            FlashscoreScores.parseTurkishCup(text, clubKeys)
+                            val feed = FlashscoreScores.parseFootball(text, clubKeys)
+                            FlashFetch(feed.cupMatches, feed.broadcasts)
                         } else {
-                            FlashscoreScores.parse(text, sport)
+                            FlashFetch(FlashscoreScores.parse(text, sport))
                         }
                     }
                         .onFailure { Log.w(TAG, "Flashscore $sportId/$offset failed: ${it.message}") }
-                        .getOrDefault(emptyList())
+                        .getOrDefault(FlashFetch())
                 }
             }.awaitAll()
         }
-        results.flatten().distinctBy { it.id }
+        val broadcasts = HashMap<String, List<String>>()
+        results.forEach { broadcasts.putAll(it.broadcasts) }
+        FlashFetch(results.flatMap { it.matches }.distinctBy { it.id }, broadcasts)
     }
 
     private fun readText(url: String): String {

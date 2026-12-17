@@ -132,7 +132,7 @@ class ScoresTest {
         val feed = listOf(
             "SA\u00f73\u00ac",
             "ZA\u00f7EUROPE: Euroleague\u00acZEE\u00f7abc\u00ac",
-            "AA\u00f7match1\u00acAD\u00f71797440400\u00acAB\u00f73\u00acAE\u00f7Besiktas\u00acAF\u00f7Olimpia Milano\u00acAG\u00f777\u00acAH\u00f784\u00acWM\u00f7BES\u00acWN\u00f7OLI\u00acOA\u00f7home.png\u00acOB\u00f7away.png\u00ac",
+            "AA\u00f7match1\u00acAD\u00f71797440400\u00acAB\u00f73\u00acAE\u00f7Besiktas\u00acAF\u00f7Olimpia Milano\u00acAG\u00f777\u00acAH\u00f784\u00acWM\u00f7BES\u00acWN\u00f7OLI\u00acOA\u00f7home.png\u00acOB\u00f7away.png\u00acAL\u00f7{\"1\":[{\"BN\":\"Arena Premium 1 (Bih)\"},{\"BN\":\"S Sport (Tur)\"},{\"BN\":\"S Sport Plus (Tur)\"}]}\u00ac",
             "AA\u00f7match2\u00acAD\u00f71797440400\u00acAB\u00f73\u00acAE\u00f7Real Madrid\u00acAF\u00f7Barcelona\u00acAG\u00f790\u00acAH\u00f788\u00ac",
             "ZA\u00f7TURKEY: Basketbol S\u00fcper Ligi\u00ac",
             "AA\u00f7match3\u00acAD\u00f71797520000\u00acAB\u00f71\u00acAE\u00f7Esenler Erokspor\u00acAF\u00f7Besiktas\u00acAG\u00f70\u00acAH\u00f70\u00acWM\u00f7ERO\u00acWN\u00f7BES\u00ac",
@@ -151,6 +151,7 @@ class ScoresTest {
         assertEquals("BJK 77-84 OLI", played.ticker)
         assertEquals("https://static.flashscore.com/res/image/data/home.png", played.homeLogo)
         assertEquals("https://static.flashscore.com/res/image/data/away.png", played.awayLogo)
+        assertEquals(listOf("S Sport", "S Sport Plus"), played.broadcasters)
 
         val upcoming = matches[1]
         assertEquals("Basketbol Süper Ligi", upcoming.league)
@@ -238,7 +239,7 @@ class ScoresTest {
             "AA\u00f7league1\u00acAD\u00f71797613200\u00acAB\u00f71\u00acAE\u00f7Kasimpasa\u00acAF\u00f7Fenerbahce\u00ac",
             "ZA\u00f7TURKEY: Turkish Cup - Qualification\u00acZEE\u00f7cup1\u00ac",
             "AA\u00f7cup1\u00acAD\u00f71797939000\u00acAB\u00f71\u00acAE\u00f7Konyaspor\u00acAF\u00f7Umraniyespor\u00acWM\u00f7KON\u00acWN\u00f7UMR\u00ac",
-            "AA\u00f7cup2\u00acAD\u00f71797943900\u00acAB\u00f72\u00acAE\u00f7Besiktas\u00acAF\u00f7Galatasaray\u00acAG\u00f72\u00acAH\u00f71\u00acWM\u00f7BES\u00acWN\u00f7GAL\u00acOA\u00f7h.png\u00acOB\u00f7a.png\u00ac",
+            "AA\u00f7cup2\u00acAD\u00f71797943900\u00acAB\u00f72\u00acAE\u00f7Besiktas\u00acAF\u00f7Galatasaray\u00acAG\u00f72\u00acAH\u00f71\u00acWM\u00f7BES\u00acWN\u00f7GAL\u00acOA\u00f7h.png\u00acOB\u00f7a.png\u00acAL\u00f7{\"1\":[{\"BN\":\"ATV (Tur)\"}]}\u00ac",
         ).joinToString("~")
         val keys = mapOf(clubKey("Konyaspor") to "7648", clubKey("Galatasaray") to "432")
         val matches = FlashscoreScores.parseTurkishCup(feed, keys)
@@ -254,12 +255,45 @@ class ScoresTest {
         assertEquals(MatchState.LIVE, cup.state)
         assertEquals("BJK 2-1 GAL", cup.ticker)
         assertEquals("https://static.flashscore.com/res/image/data/h.png", cup.homeLogo)
+        assertEquals(listOf("ATV"), cup.broadcasters)
         assertEquals(listOf(cup), listOf(cup).forFavoriteTeams(setOf(BESIKTAS_FOOTBALL_ID)))
 
         val other = matches.first { it.home == "Konyaspor" }
         assertEquals("7648", other.homeId)
         assertTrue(listOf(other).forFavoriteTeams(setOf(BESIKTAS_FOOTBALL_ID)).isEmpty())
         assertFalse(other.homeId == BESIKTAS_FOOTBALL_ID)
+    }
+
+    @Test
+    fun footballFeedsCarryTurkishBroadcastersForEspnFixtures() {
+        val feedText = listOf(
+            "ZA\u00f7TURKEY: Super Lig\u00acZEE\u00f7sl\u00ac",
+            "AA\u00f7s1\u00acAD\u00f71797782400\u00acAB\u00f71\u00acAE\u00f7Besiktas\u00acAF\u00f7Rizespor\u00acAL\u00f7{\"1\":[{\"BN\":\"beIN Connect (Tur)\"},{\"BN\":\"beIN Sports 1 (Tur)\"},{\"BN\":\"Digiturk (Tur)\"}]}\u00ac",
+            "ZA\u00f7EUROPE: Conference League - League phase\u00acZEE\u00f7cl\u00ac",
+            "AA\u00f7e1\u00acAD\u00f71797537600\u00acAB\u00f71\u00acAE\u00f7Crvena zvezda\u00acAF\u00f7Trabzonspor\u00acAL\u00f7{\"1\":[{\"BN\":\"Paramount+ (USA)\"},{\"BN\":\"TRT 1 (Tur)\"},{\"BN\":\"Tabii (Tur)\"}]}\u00ac",
+        ).joinToString("~")
+        val keys = mapOf(clubKey("Besiktas") to "1895", clubKey("Rizespor") to "7656", clubKey("Trabzonspor") to "997")
+        val feed = FlashscoreScores.parseFootball(feedText, keys)
+
+        assertTrue(feed.cupMatches.isEmpty())
+        assertEquals(listOf("beIN Connect", "beIN Sports 1", "Digiturk"), feed.broadcasts["besiktas|1797782400"])
+        assertEquals(listOf("TRT 1", "Tabii"), feed.broadcasts["trabzon|1797537600"])
+    }
+
+    @Test
+    fun espnFallbackBroadcastsAreParsed() {
+        val one = """
+            {"leagues":[{"name":"UEFA Conference League"}],
+             "events":[{"id":"901","date":"2026-12-17T20:00Z",
+               "status":{"displayClock":"0'","type":{"state":"pre","shortDetail":"Scheduled"}},
+               "competitions":[{"broadcasts":[{"names":["Paramount+","Paramount+"]}],
+                 "competitors":[
+                   {"homeAway":"home","team":{"id":"2290","displayName":"Red Star Belgrade","abbreviation":"RSB"}},
+                   {"homeAway":"away","team":{"id":"997","displayName":"Trabzonspor","abbreviation":"TRAB"}}
+                 ]}]}]}
+        """.trimIndent()
+        val match = EspnScores.parse(one, "UEFA Conference League", setOf("997")).single()
+        assertEquals(listOf("Paramount+"), match.broadcasters)
     }
 
     @Test

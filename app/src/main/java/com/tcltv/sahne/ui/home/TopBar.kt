@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -126,62 +127,71 @@ internal fun TopBar(
     val shown = !(canHide && settings.hideTopBar) || hasFocus || notificationsOpen || profileOpen || scoresOpen
     val barAlpha by animateFloatAsState(if (shown) 1f else 0f, if (LocalReduceMotion.current) snap() else tween(220), label = "topBar")
     // Hidden, the bar stays focusable: moving up to it brings it back, so Settings is always within reach.
-    Box(modifier.fillMaxWidth().graphicsLayer { alpha = barAlpha }.onFocusChanged { hasFocus = it.hasFocus }) {
-        Row(
+    val matches = (scores as? ScoresUiState.Ready)?.matches.orEmpty().forFavoriteTeams(settings.favoriteTeams)
+    Box(modifier.fillMaxWidth().zIndex(1f).graphicsLayer { alpha = barAlpha }.onFocusChanged { hasFocus = it.hasFocus }) {
+        Column(
             Modifier
                 .fillMaxWidth()
-                .height(32.dp)
                 .then(if (entry != null) Modifier.focusRequester(entry).focusGroup() else Modifier),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (settings.showClock || settings.showWeather) {
-                ClockWeatherPill(viewModel, onOpenSettings)
-            }
-            if (showNowPlaying && settings.showNowPlaying && nowPlaying != null) {
+            Row(
+                Modifier.fillMaxWidth().height(32.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (settings.showClock || settings.showWeather) {
+                    ClockWeatherPill(viewModel, onOpenSettings)
+                }
+                if (showNowPlaying && settings.showNowPlaying && nowPlaying != null) {
+                    Spacer(Modifier.width(8.dp))
+                    NowPlayingPill(nowPlaying!!, viewModel)
+                }
+                Spacer(Modifier.weight(1f))
+                if (settings.showNotifications) {
+                    // Each popup lives in its button's box so it opens right under that circle.
+                    Box {
+                        BellButton(viewModel, open = notificationsOpen) {
+                            notificationsOpen = true
+                            viewModel.markNoticesSeen()
+                        }
+                        if (notificationsOpen) {
+                            MenuPopup(onDismiss = { notificationsOpen = false }) {
+                                NotificationPanel(viewModel, onClose = { notificationsOpen = false })
+                            }
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
+                WifiButton(viewModel)
                 Spacer(Modifier.width(8.dp))
-                NowPlayingPill(nowPlaying!!, viewModel)
+                Box {
+                    ProfileButton(viewModel, open = profileOpen) { profileOpen = true }
+                    if (profileOpen) {
+                        MenuPopup(onDismiss = { profileOpen = false }) {
+                            ProfileMenu(
+                                viewModel = viewModel,
+                                onOpenSettings = {
+                                    profileOpen = false
+                                    onOpenSettings()
+                                },
+                            )
+                        }
+                    }
+                }
             }
-            val matches = (scores as? ScoresUiState.Ready)?.matches.orEmpty().forFavoriteTeams(settings.favoriteTeams)
+            // Scores live on their own row under the bar so the sport badge and live score have room.
             if (settings.showScores && matches.isNotEmpty()) {
-                Spacer(Modifier.width(8.dp))
-                Box {
-                    ScoresPill(matches, viewModel, open = scoresOpen) { scoresOpen = true }
-                    if (scoresOpen) {
-                        MenuPopup(onDismiss = { scoresOpen = false }) {
-                            ScoresPanel(matches, viewModel)
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box {
+                        ScoresPill(matches, viewModel, open = scoresOpen) { scoresOpen = true }
+                        if (scoresOpen) {
+                            MenuPopup(onDismiss = { scoresOpen = false }, alignment = Alignment.TopStart, offsetY = 50.dp) {
+                                ScoresPanel(matches, viewModel)
+                            }
                         }
-                    }
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            if (settings.showNotifications) {
-                // Each popup lives in its button's box so it opens right under that circle.
-                Box {
-                    BellButton(viewModel, open = notificationsOpen) {
-                        notificationsOpen = true
-                        viewModel.markNoticesSeen()
-                    }
-                    if (notificationsOpen) {
-                        MenuPopup(onDismiss = { notificationsOpen = false }) {
-                            NotificationPanel(viewModel, onClose = { notificationsOpen = false })
-                        }
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-            }
-            WifiButton(viewModel)
-            Spacer(Modifier.width(8.dp))
-            Box {
-                ProfileButton(viewModel, open = profileOpen) { profileOpen = true }
-                if (profileOpen) {
-                    MenuPopup(onDismiss = { profileOpen = false }) {
-                        ProfileMenu(
-                            viewModel = viewModel,
-                            onOpenSettings = {
-                                profileOpen = false
-                                onOpenSettings()
-                            },
-                        )
                     }
                 }
             }
@@ -264,12 +274,13 @@ private fun ScoresPill(matches: List<SportsMatch>, viewModel: LauncherViewModel,
         Box(
             Modifier
                 .size(24.dp)
+                .shadow(3.dp, CircleShape)
                 .clip(CircleShape)
-                .background(accent.copy(alpha = 0.28f))
-                .border(1.dp, accent.copy(alpha = 0.65f), CircleShape),
+                .background(accent)
+                .border(1.dp, Color.White.copy(alpha = 0.85f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            TintedIcon(sportIcon(shown.sport), 16.dp, accent)
+            TintedIcon(sportIcon(shown.sport), 15.dp, Color.White)
         }
         Spacer(Modifier.width(7.dp))
         val homeLogo = shown.homeLogo
@@ -283,10 +294,20 @@ private fun ScoresPill(matches: List<SportsMatch>, viewModel: LauncherViewModel,
             Spacer(Modifier.width(5.dp))
         }
         BasicText(shown.ticker, maxLines = 1, style = interStyle(11.5.sp, 650))
-        if (shown.state == MatchState.LIVE) {
-            Spacer(Modifier.width(6.dp))
-            val liveText = shown.detail.ifBlank { stringResource(R.string.scores_live) }
-            BasicText(liveText, maxLines = 1, style = interStyle(10.5.sp, 700, LiveGreen))
+        when (shown.state) {
+            MatchState.LIVE -> {
+                Spacer(Modifier.width(6.dp))
+                val liveText = shown.detail.ifBlank { stringResource(R.string.scores_live) }
+                BasicText(liveText, maxLines = 1, style = interStyle(10.5.sp, 700, LiveGreen))
+            }
+            MatchState.UPCOMING -> {
+                val time = kickoffLabel(shown.kickoffMillis)
+                if (time.isNotBlank()) {
+                    Spacer(Modifier.width(7.dp))
+                    BasicText(time, maxLines = 1, style = interStyle(10.5.sp, 600, Color.White.copy(alpha = 0.72f)))
+                }
+            }
+            MatchState.FINISHED -> Unit
         }
         if (awayLogo != null) {
             Spacer(Modifier.width(7.dp))
@@ -367,12 +388,13 @@ private fun ScoreCard(match: SportsMatch, viewModel: LauncherViewModel, modifier
             Box(
                 Modifier
                     .size(26.dp)
+                    .shadow(2.dp, CircleShape)
                     .clip(CircleShape)
-                    .background(accent.copy(alpha = 0.24f))
-                    .border(1.dp, accent.copy(alpha = 0.55f), CircleShape),
+                    .background(accent)
+                    .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                TintedIcon(sportIcon(match.sport), 15.dp, accent)
+                TintedIcon(sportIcon(match.sport), 15.dp, Color.White)
             }
             Spacer(Modifier.width(8.dp))
             BasicText(
@@ -384,6 +406,19 @@ private fun ScoreCard(match: SportsMatch, viewModel: LauncherViewModel, modifier
             )
             Spacer(Modifier.width(8.dp))
             MatchStatusPill(match)
+        }
+        if (match.broadcasters.isNotEmpty()) {
+            Spacer(Modifier.height(7.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 2.dp)) {
+                TintedIcon(R.drawable.ic_device_tv, 11.dp, Color.White.copy(alpha = 0.66f))
+                Spacer(Modifier.width(5.dp))
+                BasicText(
+                    match.broadcasters.joinToString(" · "),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = interStyle(10.sp, 600, Color.White.copy(alpha = 0.74f)),
+                )
+            }
         }
         Spacer(Modifier.height(10.dp))
         val decided = match.state != MatchState.UPCOMING && match.homeScore != null && match.awayScore != null && match.homeScore != match.awayScore
@@ -526,9 +561,10 @@ private fun sportIcon(sport: SportKind): Int = when (sport) {
 }
 
 private fun sportAccent(sport: SportKind): Color = when (sport) {
-    SportKind.FOOTBALL -> Color(0xFF7FB3FF)
-    SportKind.BASKETBALL -> Color(0xFFFFB45E)
-    SportKind.VOLLEYBALL -> Color(0xFF5FE0D0)
+    // Solid saturated badges with white icons stand out against the light teal glass and wallpaper.
+    SportKind.FOOTBALL -> Color(0xFF1D4ED8)
+    SportKind.BASKETBALL -> Color(0xFFEA580C)
+    SportKind.VOLLEYBALL -> Color(0xFF7C3AED)
 }
 
 private val LiveGreen = Color(0xFF8FE3AD)
@@ -537,11 +573,16 @@ private const val PANEL_WIDTH = 448
 private const val PANEL_MAX_HEIGHT = 384
 
 @Composable
-private fun MenuPopup(onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    val offsetY = with(LocalDensity.current) { 42.dp.roundToPx() }
+private fun MenuPopup(
+    onDismiss: () -> Unit,
+    alignment: Alignment = Alignment.TopEnd,
+    offsetY: Dp = 42.dp,
+    content: @Composable () -> Unit,
+) {
+    val offsetYpx = with(LocalDensity.current) { offsetY.roundToPx() }
     Popup(
-        alignment = Alignment.TopEnd,
-        offset = IntOffset(0, offsetY),
+        alignment = alignment,
+        offset = IntOffset(0, offsetYpx),
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = true),
     ) { content() }
