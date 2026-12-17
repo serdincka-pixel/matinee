@@ -613,4 +613,5 @@
     <string name="teams_clear">Alle Teams anzeigen</string>
     <string name="teams_loading_sub">Teams werden geladen…</string>
     <string name="teams_load_failed">Teamliste konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="action_power_off">TV ausschalten</string>
 </resources>

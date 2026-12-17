@@ -17,6 +17,9 @@ sealed interface KeyAction {
     data object MatineeHome : KeyAction
     data object MatineeSettings : KeyAction
     data object ScreenOff : KeyAction
+
+    /** Powers the whole TV off (Android shutdown/standby), unlike [ScreenOff] which only sleeps the screen. */
+    data object PowerOff : KeyAction
     data object CloseBackgroundApps : KeyAction
     data object AppSwitcher : KeyAction
     data object DoNothing : KeyAction
@@ -27,6 +30,7 @@ sealed interface KeyAction {
         MatineeHome -> "home"
         MatineeSettings -> "settings"
         ScreenOff -> "screen_off"
+        PowerOff -> "power_off"
         CloseBackgroundApps -> "close_apps"
         AppSwitcher -> "app_switcher"
         DoNothing -> "nothing"
@@ -39,6 +43,7 @@ sealed interface KeyAction {
             value == "home" -> MatineeHome
             value == "settings" -> MatineeSettings
             value == "screen_off" -> ScreenOff
+            value == "power_off" -> PowerOff
             value == "close_apps" -> CloseBackgroundApps
             value == "app_switcher" -> AppSwitcher
             value == "nothing" -> DoNothing

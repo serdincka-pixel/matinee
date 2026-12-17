@@ -148,6 +148,7 @@ class HomeKeyService : AccessibilityService() {
             KeyAction.MatineeHome -> launch(matineeIntent().putExtra(MainActivity.EXTRA_HOME_PRESSED, true))
             KeyAction.MatineeSettings -> launch(matineeIntent().putExtra(MainActivity.EXTRA_OPEN_SETTINGS, true))
             KeyAction.ScreenOff -> screenOff()
+            KeyAction.PowerOff -> powerOff()
             KeyAction.CloseBackgroundApps -> sendBroadcast(Intent(this, CloseAppsReceiver::class.java))
             KeyAction.AppSwitcher -> launch(matineeIntent().putExtra(MainActivity.EXTRA_OPEN_SWITCHER, true))
             KeyAction.DoNothing -> Unit
@@ -164,6 +165,21 @@ class HomeKeyService : AccessibilityService() {
         if (adb.isSetUp()) {
             adbExecutor.execute {
                 if (!adb.runQuietly("input keyevent ${KeyEvent.KEYCODE_SLEEP}")) handler.post { lockScreen() }
+            }
+        } else {
+            lockScreen()
+        }
+    }
+
+    /**
+     * Turns the TV completely off, like the power button. Android only lets the shell ask the power manager to shut
+     * down, which Automatic ADB already provides; some firmware refuses it and falls back to the power key's standby.
+     * Without ADB there is nothing an accessibility service can do beyond locking the screen.
+     */
+    private fun powerOff() {
+        if (adb.isSetUp()) {
+            adbExecutor.execute {
+                if (!adb.runQuietly("svc power shutdown")) adb.runQuietly("input keyevent ${KeyEvent.KEYCODE_POWER}")
             }
         } else {
             lockScreen()

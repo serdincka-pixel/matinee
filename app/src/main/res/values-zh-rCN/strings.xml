@@ -610,4 +610,5 @@
     <string name="teams_clear">显示所有球队</string>
     <string name="teams_loading_sub">正在加载球队…</string>
     <string name="teams_load_failed">无法加载球队列表。请检查网络连接后重试。</string>
+    <string name="action_power_off">关闭电视</string>
 </resources>

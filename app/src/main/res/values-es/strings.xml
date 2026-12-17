@@ -616,4 +616,5 @@
     <string name="teams_clear">Mostrar todos los equipos</string>
     <string name="teams_loading_sub">Cargando equipos…</string>
     <string name="teams_load_failed">No se pudo cargar la lista de equipos. Comprueba la conexión e inténtalo de nuevo.</string>
+    <string name="action_power_off">Apagar la TV</string>
 </resources>

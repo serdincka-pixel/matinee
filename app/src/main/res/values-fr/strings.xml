@@ -616,4 +616,5 @@
     <string name="teams_clear">Afficher toutes les équipes</string>
     <string name="teams_loading_sub">Chargement des équipes…</string>
     <string name="teams_load_failed">Impossible de charger la liste des équipes. Vérifiez la connexion et réessayez.</string>
+    <string name="action_power_off">Éteindre la TV</string>
 </resources>
