@@ -18,7 +18,7 @@ class ScoresTest {
               "status": {"displayClock": "63'", "type": {"state": "in", "shortDetail": "63'"}},
               "competitions": [{
                 "competitors": [
-                  {"homeAway": "home", "score": "2", "team": {"id": "432", "displayName": "Galatasaray", "abbreviation": "GAL"}},
+                  {"homeAway": "home", "score": "2", "team": {"id": "432", "displayName": "Galatasaray", "abbreviation": "GAL", "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/432.png"}},
                   {"homeAway": "away", "score": "1", "team": {"id": "436", "displayName": "Fenerbahçe", "abbreviation": "FEN"}}
                 ]
               }]
@@ -65,6 +65,8 @@ class ScoresTest {
         assertEquals("432", live.homeId)
         assertEquals("436", live.awayId)
         assertEquals(SportKind.FOOTBALL, live.sport)
+        assertEquals("https://a.espncdn.com/i/teamlogos/soccer/500/432.png", live.homeLogo)
+        assertNull(live.awayLogo)
 
         val upcoming = matches[1]
         assertEquals(MatchState.UPCOMING, upcoming.state)
@@ -128,7 +130,7 @@ class ScoresTest {
         val feed = listOf(
             "SA\u00f73\u00ac",
             "ZA\u00f7EUROPE: Euroleague\u00acZEE\u00f7abc\u00ac",
-            "AA\u00f7match1\u00acAD\u00f71797440400\u00acAB\u00f73\u00acAE\u00f7Besiktas\u00acAF\u00f7Olimpia Milano\u00acAG\u00f777\u00acAH\u00f784\u00acWM\u00f7BES\u00acWN\u00f7OLI\u00ac",
+            "AA\u00f7match1\u00acAD\u00f71797440400\u00acAB\u00f73\u00acAE\u00f7Besiktas\u00acAF\u00f7Olimpia Milano\u00acAG\u00f777\u00acAH\u00f784\u00acWM\u00f7BES\u00acWN\u00f7OLI\u00acOA\u00f7home.png\u00acOB\u00f7away.png\u00ac",
             "AA\u00f7match2\u00acAD\u00f71797440400\u00acAB\u00f73\u00acAE\u00f7Real Madrid\u00acAF\u00f7Barcelona\u00acAG\u00f790\u00acAH\u00f788\u00ac",
             "ZA\u00f7TURKEY: Basketbol S\u00fcper Ligi\u00ac",
             "AA\u00f7match3\u00acAD\u00f71797520000\u00acAB\u00f71\u00acAE\u00f7Esenler Erokspor\u00acAF\u00f7Besiktas\u00acAG\u00f70\u00acAH\u00f70\u00acWM\u00f7ERO\u00acWN\u00f7BES\u00ac",
@@ -144,6 +146,8 @@ class ScoresTest {
         assertEquals(84, played.awayScore)
         assertEquals(MatchState.FINISHED, played.state)
         assertEquals("BJK 77-84 OLI", played.ticker)
+        assertEquals("https://static.flashscore.com/res/image/data/home.png", played.homeLogo)
+        assertEquals("https://static.flashscore.com/res/image/data/away.png", played.awayLogo)
 
         val upcoming = matches[1]
         assertEquals("Basketbol Süper Ligi", upcoming.league)

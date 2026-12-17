@@ -42,6 +42,8 @@ data class SportsMatch(
     /** Minute or period for a live match, or a short status such as "FT" for a finished one. */
     val detail: String,
     val kickoffMillis: Long,
+    val homeLogo: String? = null,
+    val awayLogo: String? = null,
 ) {
     val hasScore: Boolean get() = homeScore != null && awayScore != null
 
@@ -116,6 +118,11 @@ internal object EspnScores {
             team.optJSONObject("team")?.let { t -> t.optString("displayName").takeIf { it.isNotBlank() } ?: t.optString("name").takeIf { it.isNotBlank() } }
         fun abbr(team: JSONObject): String? =
             team.optJSONObject("team")?.let { t -> t.optString("abbreviation").takeIf { it.isNotBlank() } ?: t.optString("shortDisplayName").takeIf { it.isNotBlank() } }
+        fun logo(team: JSONObject): String? {
+            val t = team.optJSONObject("team") ?: return null
+            return t.optString("logo").takeIf { it.startsWith("http") }
+                ?: t.optJSONArray("logos")?.optJSONObject(0)?.optString("href")?.takeIf { it.startsWith("http") }
+        }
         val homeName = name(home) ?: return null
         val awayName = name(away) ?: return null
         // Scheduled games carry a placeholder 0-0 score; only played or live matches show numbers.
@@ -143,6 +150,8 @@ internal object EspnScores {
             state = state,
             detail = detail,
             kickoffMillis = runCatching { Instant.parse(event.optString("date")).toEpochMilli() }.getOrDefault(0L),
+            homeLogo = logo(home),
+            awayLogo = logo(away),
         )
     }
 }
@@ -195,6 +204,8 @@ internal object FlashscoreScores {
                         state = state,
                         detail = if (state == MatchState.FINISHED) "FT" else "",
                         kickoffMillis = kickoff,
+                        homeLogo = logoUrl(fields["OA"]),
+                        awayLogo = logoUrl(fields["OB"]),
                     )
                 }
                 SportKind.VOLLEYBALL -> {
@@ -218,6 +229,8 @@ internal object FlashscoreScores {
                         state = state,
                         detail = if (state == MatchState.FINISHED) "FT" else "",
                         kickoffMillis = kickoff,
+                        homeLogo = logoUrl(fields["OA"]),
+                        awayLogo = logoUrl(fields["OB"]),
                     )
                 }
                 SportKind.FOOTBALL -> Unit
@@ -225,6 +238,9 @@ internal object FlashscoreScores {
         }
         return matches
     }
+
+    private fun logoUrl(file: String?): String? =
+        file?.takeIf { it.isNotBlank() && it != "-" }?.let { FLASH_LOGO_BASE + it }
 
     private fun isTurkey(team: String): Boolean =
         team.lowercase(Locale.ROOT).removeSuffix(" w").let { it == "turkey" || it == "turkiye" || it == "türkiye" }
@@ -251,6 +267,7 @@ internal object FlashscoreScores {
 
     private const val BALL_OPPONENT_PREFIX = "bball:opp:"
     private const val VOLLEY_OPPONENT_PREFIX = "volley:opp:"
+    private const val FLASH_LOGO_BASE = "https://static.flashscore.com/res/image/data/"
 }
 
 /** Fetches fixtures for football (ESPN), Beşiktaş basketball and Türkiye women's volleyball (Flashscore feeds). */

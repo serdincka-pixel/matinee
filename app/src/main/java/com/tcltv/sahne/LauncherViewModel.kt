@@ -72,6 +72,7 @@ import com.tcltv.sahne.data.LeagueTeams
 import com.tcltv.sahne.data.MatchState
 import com.tcltv.sahne.data.ScoresClient
 import com.tcltv.sahne.data.SportsMatch
+import com.tcltv.sahne.data.TeamLogos
 import com.tcltv.sahne.data.MediaHistory
 import com.tcltv.sahne.data.WatchNext
 import com.tcltv.sahne.data.ProfilePhoto
@@ -241,6 +242,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val backupStore = BackupStore(application, settingsStore)
     private val nowPlayingController = NowPlayingController(application, ComponentName(application, TvNotificationListener::class.java))
     private val scoresClient = ScoresClient()
+    private val teamLogos = TeamLogos(application)
+
+    suspend fun loadTeamLogo(url: String?): ImageBitmap? = teamLogos.load(url)
 
     val nowPlaying: StateFlow<NowPlayingState?> = nowPlayingController.state
 

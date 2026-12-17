@@ -52,7 +52,7 @@ Switch between them in **Settings → Home screen → Layout**.
 ## Everything on your TV in one place
 
 - **Inputs and Live TV.** Each HDMI input shows the connected device's name and whether it is on (HDMI-CEC); rename it and pick an icon. TVs with a tuner get a Live TV shortcut.
-- **At a glance.** Clock, weather for a city you pick, scores that can follow Beşiktaş in the Süper Lig and Europe, Beşiktaş basketball and Türkiye's women's volleyball team alongside the big football leagues, your network and a quick speed test in the top bar.
+- **At a glance.** Clock, weather for a city you pick, scores with team crests that can follow Beşiktaş in the Süper Lig and Europe, Beşiktaş basketball and Türkiye's women's volleyball team alongside the big football leagues, your network and a quick speed test in the top bar.
 - **Now playing.** Previous, play/pause and next buttons for whatever Spotify, YouTube or another player is playing, right in the top bar.
 - **One bell.** Play Store updates and new-device alerts in one place.
 - **Profile menu.** AirPlay and Chromecast status, memory use with a button to close apps waiting in the background, and settings.

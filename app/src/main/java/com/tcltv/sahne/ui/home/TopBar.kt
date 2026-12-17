@@ -19,10 +19,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -44,11 +46,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -60,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
@@ -92,6 +98,7 @@ import com.tcltv.sahne.ui.glass
 import com.tcltv.sahne.ui.interStyle
 import com.tcltv.sahne.update.SelfUpdate
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -138,10 +145,10 @@ internal fun TopBar(
             if (settings.showScores && matches.isNotEmpty()) {
                 Spacer(Modifier.width(8.dp))
                 Box {
-                    ScoresPill(matches, open = scoresOpen) { scoresOpen = true }
+                    ScoresPill(matches, viewModel, open = scoresOpen) { scoresOpen = true }
                     if (scoresOpen) {
                         MenuPopup(onDismiss = { scoresOpen = false }) {
-                            ScoresPanel(matches)
+                            ScoresPanel(matches, viewModel)
                         }
                     }
                 }
@@ -236,7 +243,7 @@ private fun MediaButton(@DrawableRes icon: Int, label: String, onClick: () -> Un
 
 /** The most relevant fixture of the day: a live one first, then the next kickoff, then a finished match. */
 @Composable
-private fun ScoresPill(matches: List<SportsMatch>, open: Boolean, onClick: () -> Unit) {
+private fun ScoresPill(matches: List<SportsMatch>, viewModel: LauncherViewModel, open: Boolean, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val live = matches.any { it.state == MatchState.LIVE }
     val shown = matches.firstOrNull { it.state == MatchState.LIVE }
@@ -250,77 +257,238 @@ private fun ScoresPill(matches: List<SportsMatch>, open: Boolean, onClick: () ->
             .onFocusChanged { focused = it.isFocused }
             .semantics { contentDescription = label }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TintedIcon(sportIcon(shown.sport), 14.dp, if (live) LiveGreen else Palette.TextPrimary)
-        Spacer(Modifier.width(8.dp))
-        BasicText(shown.ticker, maxLines = 1, style = interStyle(11.5.sp, 600))
+        val homeLogo = shown.homeLogo
+        val awayLogo = shown.awayLogo
+        if (homeLogo != null) {
+            TeamCrest(homeLogo, shown.homeAbbr, 18.dp, viewModel, badgeSize = 6.sp)
+        } else {
+            TintedIcon(sportIcon(shown.sport), 14.dp, if (live) LiveGreen else Palette.TextPrimary)
+        }
+        Spacer(Modifier.width(7.dp))
+        BasicText(shown.ticker, maxLines = 1, style = interStyle(11.5.sp, 650))
         if (shown.state == MatchState.LIVE && shown.detail.isNotBlank()) {
             Spacer(Modifier.width(6.dp))
             BasicText(shown.detail, maxLines = 1, style = interStyle(10.5.sp, 700, LiveGreen))
         }
+        if (awayLogo != null) {
+            Spacer(Modifier.width(7.dp))
+            TeamCrest(awayLogo, shown.awayAbbr, 18.dp, viewModel, badgeSize = 6.sp)
+        }
     }
 }
 
+/** Today's fixtures in a frosted panel: each match is a card with both teams' crests, names and scores. */
 @Composable
-private fun ScoresPanel(matches: List<SportsMatch>) {
+private fun ScoresPanel(matches: List<SportsMatch>, viewModel: LauncherViewModel) {
     val listState = rememberLazyListState()
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
-    Column(Modifier.width(380.dp)) {
-        BasicText(
-            stringResource(R.string.scores_title),
-            style = interStyle(16.sp, 700),
-            modifier = Modifier.padding(start = 10.dp, bottom = 8.dp),
-        )
-        LazyColumn(Modifier.heightIn(max = 340.dp), state = listState) {
+    val locale = Locale.getDefault()
+    val dateText = remember(locale) {
+        val pattern = DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM")
+        DateTimeFormatter.ofPattern(pattern, locale).format(LocalDate.now())
+    }
+    Column(
+        Modifier
+            .width(PANEL_WIDTH.dp)
+            .glass(RoundedCornerShape(26.dp), GlassStyle.Dense)
+            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 10.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                BasicText(stringResource(R.string.scores_title), style = interStyle(17.sp, 800))
+                BasicText(dateText, style = interStyle(10.5.sp, 500, Palette.TextMuted))
+            }
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.08f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                TintedIcon(R.drawable.ic_ball, 14.dp, Palette.TextPrimary)
+            }
+        }
+        LazyColumn(
+            Modifier.heightIn(max = PANEL_MAX_HEIGHT.dp),
+            state = listState,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             itemsIndexed(matches.take(MAX_SCORES_SHOWN), key = { _, match -> match.id }) { index, match ->
-                ScoreRow(match, if (index == 0) Modifier.focusRequester(first) else Modifier)
+                ScoreCard(match, viewModel, if (index == 0) Modifier.focusRequester(first) else Modifier)
             }
         }
     }
 }
 
 @Composable
-private fun ScoreRow(match: SportsMatch, modifier: Modifier = Modifier) {
+private fun ScoreCard(match: SportsMatch, viewModel: LauncherViewModel, modifier: Modifier = Modifier) {
     var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(18.dp)
+    val live = match.state == MatchState.LIVE
+    val accent = sportAccent(match.sport)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (focused) Color.White.copy(alpha = 0.12f) else Color.Transparent)
+            .shadow(if (focused) 14.dp else 0.dp, shape)
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (focused) 0.19f else 0.10f),
+                        Color.White.copy(alpha = if (focused) 0.10f else 0.045f),
+                    ),
+                ),
+            )
+            .border(1.dp, if (focused) Color.White.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.10f), shape)
             .onFocusChanged { focused = it.isFocused }
             .focusable()
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 13.dp, vertical = 11.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TintedIcon(sportIcon(match.sport), 10.dp, Palette.TextMuted)
-            Spacer(Modifier.width(4.dp))
-            BasicText(match.league, maxLines = 1, overflow = TextOverflow.Ellipsis, style = interStyle(10.sp, 500, Palette.TextMuted))
-        }
-        Spacer(Modifier.height(2.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                TintedIcon(sportIcon(match.sport), 12.dp, accent)
+            }
+            Spacer(Modifier.width(8.dp))
             BasicText(
-                "${match.home} - ${match.away}",
+                match.league,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = interStyle(13.sp, 600),
+                style = interStyle(10.sp, 600, Color.White.copy(alpha = 0.64f)),
                 modifier = Modifier.weight(1f),
             )
+            Spacer(Modifier.width(8.dp))
+            MatchStatusPill(match)
+        }
+        Spacer(Modifier.height(10.dp))
+        val decided = match.state != MatchState.UPCOMING && match.homeScore != null && match.awayScore != null && match.homeScore != match.awayScore
+        TeamScoreLine(
+            name = match.home,
+            abbr = match.homeAbbr,
+            logo = match.homeLogo,
+            score = match.homeScore,
+            viewModel = viewModel,
+            emphasized = !decided || (match.homeScore ?: 0) > (match.awayScore ?: 0),
+            dimmed = decided && (match.homeScore ?: 0) < (match.awayScore ?: 0),
+        )
+        Spacer(Modifier.height(7.dp))
+        TeamScoreLine(
+            name = match.away,
+            abbr = match.awayAbbr,
+            logo = match.awayLogo,
+            score = match.awayScore,
+            viewModel = viewModel,
+            emphasized = !decided || (match.awayScore ?: 0) > (match.homeScore ?: 0),
+            dimmed = decided && (match.awayScore ?: 0) < (match.homeScore ?: 0),
+        )
+        if (live) {
+            Spacer(Modifier.height(2.dp))
+        }
+    }
+}
+
+@Composable
+private fun TeamScoreLine(
+    name: String,
+    abbr: String,
+    logo: String?,
+    score: Int?,
+    viewModel: LauncherViewModel,
+    emphasized: Boolean,
+    dimmed: Boolean,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        TeamCrest(logo, abbr, 30.dp, viewModel)
+        Spacer(Modifier.width(10.dp))
+        BasicText(
+            name,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = interStyle(14.sp, if (emphasized) 700 else 550, if (dimmed) Color.White.copy(alpha = 0.55f) else Palette.TextPrimary),
+            modifier = Modifier.weight(1f),
+        )
+        if (score != null) {
             Spacer(Modifier.width(10.dp))
-            when (match.state) {
-                MatchState.LIVE -> Column(horizontalAlignment = Alignment.End) {
-                    BasicText("${match.homeScore ?: 0} - ${match.awayScore ?: 0}", style = interStyle(14.sp, 700))
-                    val detail = listOf(stringResource(R.string.scores_live), match.detail).filter { it.isNotBlank() }.joinToString(" · ")
-                    BasicText(detail, style = interStyle(10.sp, 700, LiveGreen))
-                }
-                MatchState.FINISHED -> Column(horizontalAlignment = Alignment.End) {
-                    BasicText("${match.homeScore ?: 0} - ${match.awayScore ?: 0}", style = interStyle(14.sp, 700))
-                    BasicText(stringResource(R.string.scores_full_time), style = interStyle(10.sp, 500, Palette.TextSecondary))
-                }
-                MatchState.UPCOMING -> BasicText(kickoffLabel(match.kickoffMillis), style = interStyle(11.sp, 600, Palette.TextSecondary))
+            BasicText(
+                score.toString(),
+                style = interStyle(23.sp, 800, if (dimmed) Color.White.copy(alpha = 0.55f) else Palette.TextPrimary),
+            )
+        }
+    }
+}
+
+/** A club crest on a clean light disc; shows the team's short code while it loads or if no picture is available. */
+@Composable
+private fun TeamCrest(url: String?, abbr: String, size: Dp, viewModel: LauncherViewModel, badgeSize: TextUnit = 10.sp) {
+    var image by remember(url) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(url) {
+        image = if (url != null) viewModel.loadTeamLogo(url) else null
+    }
+    val shape = CircleShape
+    Box(
+        Modifier
+            .size(size)
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.94f))
+            .border(1.dp, Color.White.copy(alpha = 0.35f), shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        val loaded = image
+        if (loaded != null) {
+            Image(
+                loaded,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().padding(size * 0.13f),
+            )
+        } else {
+            BasicText(abbr.take(3), maxLines = 1, style = interStyle(badgeSize, 800, Color(0xFF12141C)))
+        }
+    }
+}
+
+@Composable
+private fun MatchStatusPill(match: SportsMatch) {
+    when (match.state) {
+        MatchState.LIVE -> {
+            val text = listOf(stringResource(R.string.scores_live), match.detail).filter { it.isNotBlank() }.joinToString(" · ")
+            Row(
+                Modifier
+                    .clip(CircleShape)
+                    .background(LiveGreen.copy(alpha = 0.16f))
+                    .border(1.dp, LiveGreen.copy(alpha = 0.35f), CircleShape)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(5.dp).background(LiveGreen, CircleShape))
+                Spacer(Modifier.width(5.dp))
+                BasicText(text, maxLines = 1, style = interStyle(9.5.sp, 700, LiveGreen))
             }
+        }
+        MatchState.FINISHED -> Box(
+            Modifier
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.08f))
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+        ) {
+            BasicText(stringResource(R.string.scores_full_time), maxLines = 1, style = interStyle(9.5.sp, 600, Palette.TextSecondary))
+        }
+        MatchState.UPCOMING -> Box(
+            Modifier
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.08f))
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+        ) {
+            BasicText(kickoffLabel(match.kickoffMillis), maxLines = 1, style = interStyle(9.5.sp, 600, Palette.TextPrimary))
         }
     }
 }
@@ -341,8 +509,16 @@ private fun sportIcon(sport: SportKind): Int = when (sport) {
     SportKind.VOLLEYBALL -> R.drawable.ic_volleyball
 }
 
+private fun sportAccent(sport: SportKind): Color = when (sport) {
+    SportKind.FOOTBALL -> Color(0xFF7FB3FF)
+    SportKind.BASKETBALL -> Color(0xFFFFB45E)
+    SportKind.VOLLEYBALL -> Color(0xFF5FE0D0)
+}
+
 private val LiveGreen = Color(0xFF8FE3AD)
 private const val MAX_SCORES_SHOWN = 12
+private const val PANEL_WIDTH = 448
+private const val PANEL_MAX_HEIGHT = 384
 
 @Composable
 private fun MenuPopup(onDismiss: () -> Unit, content: @Composable () -> Unit) {
